@@ -1,0 +1,17 @@
+What I couldn't read: some long lines run past the right edge of the photos, so please check these against the original:
+
+Logo (line 185): the image was stored as a very long base64 text string, and only the first ~100 characters show in the photo. I changed it to src="logo.png". Either save the logo next to the HTML file with that name, or paste the original data:image/png;base64,... back in.
+Guesses:
+Line 205: the link name is completely hidden. I used CheckMyP, taken from the end of the URL.
+Line 289: one folder name in the middle of the URL is hidden. I guessed results, so this link may not work.
+Line 351: there seems to be a hidden word between "CIB CIT Control" and "Degitization", because the editor wrapped that line. I kept only the words I could see.
+Line 392: only "SAR KPI" is visible. I guessed "SAR KPI Reporting".
+Filled in and very likely right: these link names were partly cut off, and I completed them from the URLs:
+219 "Group HI Reporting"
+247 "RCSA KPI Reporting"
+275 "CPL Spain Dashboard"
+306 "CPL territories" (there may be another word after it)
+378 "L3 Scrutiny Report"
+406 "CIB AML Dashboard"
+434 "FS Reporting"
+559 "Market Integrity Reporting"
