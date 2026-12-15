@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Compliance CIB - Tools &amp; Reporting</title>
+
+  <style>
+    /* ---------- Page ---------- */
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #333;
+      background-color: #f9f9f9;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    a {
+      color: #0066cc;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* ---------- Banner ---------- */
+    .banner {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      background-color: #008D52; /* BNP green: #008D52 */
+      border-radius: 8px;
+      padding: 20px 30px;
+      margin-bottom: 20px;
+    }
+
+    .banner img {
+      height: 110px;
+      background-color: white;
+      border-radius: 6px;
+      padding: 6px;
+    }
+
+    .banner h1 {
+      flex: 1;
+      color: white;
+      font-size: 26px;
+      text-align: center;
+      margin: 0;
+    }
+
+    .intro {
+      text-align: center;
+      color: #666;
+      font-size: 13px;
+      margin-bottom: 25px;
+    }
+
+    /* ---------- The 6 categories, 2 per row ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .category {
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      padding: 15px 20px;
+    }
+
+    /* Each category's background color */
+    .ccrm { background-color: #EDF6F0; }  /* mint     */
+    .fs   { background-color: #EDF2FA; }  /* blue */
+    .mi   { background-color: #effaf8; }  /* green */
+    .dg   { background-color: #FBF2EA; }  /* orange */
+    .dt   { background-color: #F8F6E6; }  /* beige */
+    .dev  { background-color: #F1F3F4; }  /* grey*/
+
+    .category h2 {
+      color: #008D52;
+      font-size: 19px;
+      margin: 0;
+    }
+
+    .count {
+      background-color: #008D52;
+      color: white;
+      font-size: 12px;
+      border-radius: 10px;
+      padding: 1px 8px;
+    }
+
+    .subtitle {
+      color: #777;
+      font-size: 12px;
+      margin: 4px 0 12px;
+    }
+
+    /* ---------- Tables ---------- */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: rgba(255, 255, 255, 0.75);  /* lets the pastel show through */
+    }
+
+    th {
+      background-color: #008D52;
+      color: white;
+      text-align: left;
+      text-transform: uppercase;
+      font-size: 13px;
+      padding: 10px 15px;
+    }
+
+    td {
+      vertical-align: top;
+      font-size: 13px;
+      padding: 10px 15px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    td:first-child {
+      width: 60%;
+    }
+
+    tr:nth-child(odd) td {
+      background-color: rgba(255, 255, 255, 0.5);  /* zebra stripes */
+    }
+
+    tr:hover td {
+      background-color: white;
+    }
+
+    /* Status colours */
+    .status-prod { color: #008D52; font-weight: bold; }
+    .status-uat  { color: #FFA500; font-weight: bold; }
+    .status-dev  { color: #6c757d; font-weight: bold; }
+
+    /* ---------- "Details" dropdown ---------- */
+    summary {
+      cursor: pointer;
+      color: #888;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    details p {
+      background-color: white;
+      border-left: 3px solid #008D52;
+      margin: 0;
+      padding: 6px 12px;
+    }
+
+    .access-title {
+      color: #008D52;
+      font-size: 12px;
+      font-weight: bold;
+      padding-top: 14px;
+    }
+
+    /* ---------- Footer ---------- */
+    .footer {
+      margin-top: 35px;
+      padding-top: 15px;
+      border-top: 1px solid #ddd;
+      color: #666;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    /* Small screens: 1 category per row */
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+      .banner { flex-direction: column; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Banner -->
+  <div class="banner">
+    <img alt="BNP Paribas Compliance" src="logo.png">
+    <h1>Compliance CIB Transversal Services and Solutions (Tools/Reporting)</h1>
+  </div>
+
+  <p class="intro">Click a tool name to open it. Click Details to see its domain, team, description and access rights.</p>
+
+  <div class="grid">
+
+    <!-- ===================== CCRM ===================== -->
+    <div class="category ccrm">
+      <h2>CCRM <span class="count">11</span></h2>
+      <p class="subtitle">Compliance Control &amp; Risk Management: procedures, controls, RCSA, HI, territories</p>
+      <table>
+        <tr>
+          <th>Tool Name</th>
+          <th>Type</th>
+          <th>Status</th>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/1-PROCEDURE/Dashboards%20CheckMyP" target="_blank">CheckMyP</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Power BI PROCEDURE Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/COMPLIANCE%20GROUP%20DASHBOARDS/Group_HI%20Reporting" target="_blank">Group HI Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Power BI HI_REPORT_CPL Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/3-HI_MONITORING/HI%20Reporting" target="_blank">HI Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Power BI HI_MONITORING Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/2-RCSA_KPI/CIB_CCRM_CPL_RCSA_KPI_DASHBOARD" target="_blank">RCSA KPI Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Power BI RCSA_KPI Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/2-RCSA_MONITORING/CIB_CCRM_CPL_RCSA_Monitoring_DASHBOARD" target="_blank">RCSA Monitoring</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Power BI RCSA_MONITORING Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/CPL%20Territory/CPL%20Spain%20Dashboard" target="_blank">CPL Spain Dashboard</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>EMEA Power BI CCRM CPL KPI Report Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/Compliance%20Independent%20Testing/Independent%20testing%20results/Compliance%20Independant%20Testing%20Reporting%20Dashboard%20Home%20Page" target="_blank">CIT Result Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>For AMER: EMEA Power BI CIB CPL CIT REPORT AMER Browsers PRD<br>
+              For EMEA: EMEA Power BI CIB CPL CIT REPORT EMEA Browsers PRD<br>
+              For APAC: EMEA Power BI CIB CPL CIT REPORT APAC Browsers PRD<br>
+              For GLOBAL: EMEA Power BI CIB CPL CIT REPORT GLOBAL Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/teams/CPL_CIB_Territories/SitePages/Data%20Collection%20Request.aspx" target="_blank">CPL territories</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | CPL_CIB_Territories | CPL CIB Territory Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/cc/Compliance-CIB-Control/1LoD%20Supervision/ICCE%20Dashboard/SitePages/CIB%20ICCE%20%20(Admin).aspx" target="_blank">ICCE Breach Data Centralisation</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>To be Checked</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/CITEuropeIndependentTestingandControls" target="_blank">CIB CIT Result Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>For AMER: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_AMER<br>
+              For EMEA: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_EMEA<br>
+              For APAC: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_APAC<br>
+              For GLOBAL: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_GLOBAL</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/ComplianceCIBControlsTestingexecution/SitePages/Home.aspx" target="_blank">CIB CIT Control Degitization</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | ComplianceCIBControlsTestingexecution | Compliance CIB Controls &amp; Testing execution Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-uat">UAT</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ===================== FINANCIAL SECURITY ===================== -->
+    <div class="category fs">
+      <h2>Financial Security <span class="count">12</span></h2>
+      <p class="subtitle">AML, KYC, SAR and investigation tools</p>
+      <table>
+        <tr>
+          <th>Tool Name</th>
+          <th>Type</th>
+          <th>Status</th>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/6-AML/L3/Canopy_Scrutiny_Report" target="_blank">L3 Scrutiny Report</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> AML &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>EMEA Power BI CCRM L3 Scrutiny Report Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/AML_SAR/KPI%20SAR%20CBK%20FR%20L3" target="_blank">SAR KPI Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> AML &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Analystics</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Power BI SAR_CBK Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/CIB%20AML%20Dashboard/CIB%20AML_KPIs" target="_blank">CIB AML Dashboard</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> AML &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Analystics</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Power BI CIB AML KPI ALL BL PROD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/KYC/CIB%20KYC%20KPIs" target="_blank">KYC Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> FS &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>EMEA Power BI CIB CPL FS KYC Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi.dev.echonet/reports/powerbi/PROJECTS/EMEA/PBI_CIBCCRM/Financial%20Securities/FS%20Reporting" target="_blank">FS Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> FS &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>To be created once in Prod</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-uat">UAT</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://transactionmonitoring-data.cib.echonet/" target="_blank">AML DataGovernance Portal</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Open to all Read Only</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/CIBKYCAddOns/SitePages/KycTable.aspx" target="_blank">KYC Local Add-Ons OnePager</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> KYC &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>Open to All (Read Only Mode)</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/teams/SAR-Database-Storage/Lists/SAR%20DATABASE/Tiles.aspx" target="_blank">SAR Database Storage</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> FS &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | SAR-Database-Storage | SAR Database Storage Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/L3CanopyExtract/default.aspx" target="_blank">L3 Canopy Extract</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> FS &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | L3CanopyExtract | L3CanopyExtract Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/FSIVault/SitePages/Home.aspx" target="_blank">FSI Vault</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> FS &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | FSIVault | TMI Investigators</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-uat">UAT</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/CPLCIB_KYC_Core/SitePages/Home.aspx" target="_blank">KYC Core Checklist</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> KYC &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | CPLCIB_KYC_Core | CPLCIB_KYC_Core Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-dev">Dev</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/KYCComplianceAssessment/default.aspx" target="_blank">Compliance Assessment Form</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> KYC &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | KYCComplianceAssessment | KYCComplianceAssessment Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-dev">Dev</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ===================== MARKET INTEGRITY ===================== -->
+    <div class="category mi">
+      <h2>Market Integrity <span class="count">4</span></h2>
+      <p class="subtitle">Market integrity, surveillance, Control Room</p>
+      <table>
+        <tr>
+          <th>Tool Name</th>
+          <th>Type</th>
+          <th>Status</th>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/MI%20Reporting/MI%20Reporting" target="_blank">Market Integrity Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> Market Integrity &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>EMEA Power BI CCRM MARKET INTEGRITY Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/MI%20Reporting/AMF_Reporting" target="_blank">AMF Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> Market Integrity &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>EMEA Power BI CCRM MI AMF Report Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/5-3C/COBALT%20Navigator" target="_blank">COBALT Navigator</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> Market Integrity &nbsp;·&nbsp; <b>BAU Team:</b> Record Keeping and CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>EMEA Power BI CCRM 3C Report Browsers PRD<br>
+              EMEA Power BI CCRM COBALT MGMT REPORT Browsers PRD<br>
+              EMEA Power BI CCRM SURVEILLANCE Browsers PRD</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/EMEAControlRoomChaperoneInteractionRequests/SitePages/Home.aspx" target="_blank">Control Room Chaperon</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | EMEAControlRoomChaperoneInteractionRequests | CPL Group<br>
+              SPSE | EMEA | SharePoint | EMEAControlRoomChaperoneInteractionRequests | Bankers Group</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ===================== DATA GOVERNANCE ===================== -->
+    <div class="category dg">
+      <h2>Data Governance <span class="count">1</span></h2>
+      <p class="subtitle">Data governance and data quality</p>
+      <table>
+        <tr>
+          <th>Tool Name</th>
+          <th>Type</th>
+          <th>Status</th>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/Data%20Governance%20-%20Sanctions/SENTINEL%20CIB%20-%20Setup" target="_blank">Data Governance – Sanctions</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> FS &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>For Operational Stats Dashboard : Power BI DG_SANTIONS_OPE Browsers Prod<br>
+              For other Dashboards: Power BI DG_SANTIONS Browsers Prod</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ===================== DATA & TOOL ===================== -->
+    <div class="category dt">
+      <h2>Data &amp; Tool <span class="count">2</span></h2>
+      <p class="subtitle">Team project steering</p>
+      <table>
+        <tr>
+          <th>Tool Name</th>
+          <th>Type</th>
+          <th>Status</th>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/7-CIB_CPL_PROJECT_MANAGEMENT/StatusReportingFR" target="_blank">CIB Project Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>TBD (As of today handled be CTB Data &amp; Tool team)</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/teams/CIBComplianceProjectReporting/SitePages/All%20COO%20Projects.aspx" target="_blank">CIB Project Reporting</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>CIBComplianceProjectReporting Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-prod">Prod</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ===================== IN DEVELOPMENT ===================== -->
+    <div class="category dev">
+      <h2>In Development <span class="count">5</span></h2>
+      <p class="subtitle">Projects not yet in production</p>
+      <table>
+        <tr>
+          <th>Tool Name</th>
+          <th>Type</th>
+          <th>Status</th>
+        </tr>
+        <tr>
+          <td>
+            Head Count Reporting
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>To be created once in Prod</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-dev">Dev</td>
+        </tr>
+        <tr>
+          <td>
+            Recos PCA &amp; Siap
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>To be created once in Prod</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-dev">Dev</td>
+        </tr>
+        <tr>
+          <td>
+            CBK Memo &amp; Siap
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>To be created once in Prod</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-dev">Dev</td>
+        </tr>
+        <tr>
+          <td>
+            FSI Vault &amp; Siap
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> All &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>To be created once in Prod</p>
+            </details>
+          </td>
+          <td>Power BI</td>
+          <td class="status-dev">Dev</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="https://sharepoint.cib.echonet/sites/CPLCIBHCMonitoring/SitePages/Home.aspx" target="_blank">Head Count Reporting Tool</a>
+            <details>
+              <summary>Details</summary>
+              <p><b>Domain:</b> ALL &nbsp;·&nbsp; <b>BAU Team:</b> CTB Data &amp; Tool</p>
+              <p><b>Description:</b> Coming soon</p>
+              <p class="access-title">ACCESS RIGHT MANAGEMENT (MYIAM)</p>
+              <p>SPSE | EMEA | SharePoint | CPLCIBHCMonitoring | CPL CIB HC Monitoring Members</p>
+            </details>
+          </td>
+          <td>SharePoint / Web</td>
+          <td class="status-dev">Dev</td>
+        </tr>
+      </table>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <p>For any questions or access requests, please contact the CTB Data &amp; Tool team.</p>
+  </div>
+
+</body>
+</html>

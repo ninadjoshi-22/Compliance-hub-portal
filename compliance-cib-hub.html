@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compliance CIB · Tools &amp; Reporting Hub</title>
+<!--
+  Compliance CIB · Tools & Reporting Hub
+  One self-contained file: HTML + CSS + vanilla JavaScript. No frameworks, no build step.
+
+  Standalone      Open this file in a browser. Put your logo next to it as logo.png.
+  SharePoint      Upload it to a library (e.g. Site Assets) and point a Content Editor
+                  Web Part's "Content Link" at it. All CSS is scoped under #cibhub and the
+                  script is wrapped in an IIFE, so nothing leaks into the SharePoint page.
+                  If the logo lives elsewhere, change the <img src="logo.png"> path below.
+  Editing tools   Change the ROWS list at the top of the script. Tiles, counts, filters,
+                  the pipeline and tool pages all update from it.
+  Fonts           Inter, Space Grotesk and JetBrains Mono from Google Fonts. If that host is
+                  blocked, the page falls back to Segoe UI and Consolas.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+/* ---------- Base (scoped) ---------- */
+body:has(> #cibhub){margin:0;background:#F3F7F5}
+#cibhub{container-type:inline-size;font-family:Inter,'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;color:#0E1F18;background:#F3F7F5;text-align:left;-webkit-font-smoothing:antialiased}
+#cibhub *,#cibhub *::before,#cibhub *::after{box-sizing:border-box}
+#cibhub [hidden]{display:none !important}
+#cibhub h1,#cibhub h2,#cibhub h3,#cibhub h4{margin:0;color:inherit;font-family:inherit;font-size:inherit;font-weight:600;letter-spacing:normal;text-transform:none}
+#cibhub p,#cibhub ol,#cibhub ul,#cibhub dl,#cibhub dd,#cibhub dt,#cibhub li{margin:0;line-height:inherit;font-size:inherit;color:inherit}
+#cibhub ol,#cibhub ul{padding:0;list-style:none}
+#cibhub a{color:#007A47}
+#cibhub a:hover{color:#00603A}
+#cibhub button{min-width:0;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;line-height:inherit;letter-spacing:inherit;text-transform:none;text-align:inherit;cursor:pointer}
+#cibhub input{font:inherit;margin:0}
+#cibhub input[type=search]{-webkit-appearance:none;appearance:none}
+#cibhub code{font-family:'JetBrains Mono',Consolas,monospace;font-size:inherit;background:none;padding:0;color:inherit}
+#cibhub svg{flex:none}
+#cibhub :focus-visible{outline:2px solid #008D52;outline-offset:2px}
+#cibhub .ch-dk :focus-visible{outline-color:#5CE0A0}
+#cibhub .ch-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#cibhub .ch-contents{display:contents}
+#cibhub .ch-wrap{max-width:1280px;margin-left:auto;margin-right:auto;padding-left:32px;padding-right:32px;padding-left:clamp(20px,3cqi,32px);padding-right:clamp(20px,3cqi,32px)}
+
+/* ---------- Dark band + header ---------- */
+#cibhub .ch-band{position:relative;overflow:hidden;background-color:#05261B;color:#F2FBF6;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:56px 56px}
+#cibhub .ch-orbits{position:absolute;top:10px;right:-190px;width:860px;height:860px;pointer-events:none}
+#cibhub.ch-is-tool .ch-orbits{top:-250px;right:-230px;width:760px;height:760px}
+#cibhub .ch-orb{transform-box:view-box;transform-origin:400px 400px;animation:chSpin 70s linear infinite}
+#cibhub .ch-orb.r{animation-duration:110s;animation-direction:reverse}
+#cibhub .ch-orb.s{animation-duration:150s}
+#cibhub .ch-header{position:relative;z-index:2;border-bottom:1px solid rgba(255,255,255,.08)}
+#cibhub .ch-header-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding-top:14px;padding-bottom:14px}
+#cibhub .ch-brand{display:flex;align-items:center;gap:14px;color:#F2FBF6;text-decoration:none}
+#cibhub .ch-brand:hover{color:#F2FBF6}
+#cibhub .ch-logo{width:120px;height:44px;border-radius:10px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;color:#4E635A;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#cibhub .ch-logo img{display:block;max-width:100%;max-height:100%;object-fit:contain;padding:4px 8px;border:0}
+#cibhub .ch-logo-ph{display:none}
+#cibhub .ch-logo.ch-logo-missing .ch-logo-ph{display:inline}
+#cibhub .ch-brand-text{display:flex;flex-direction:column;line-height:1.2}
+#cibhub .ch-brand-name{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:17px;font-weight:600;letter-spacing:-.01em}
+#cibhub .ch-brand-sub{font-size:12.5px;color:#A9C7BA}
+#cibhub .ch-navs{display:flex;flex-wrap:wrap;gap:2px;flex:1 1 auto}
+#cibhub .ch-nav{display:inline-flex;flex:none;align-items:center;height:44px;padding:0 14px;border-radius:12px;color:#A9C7BA;text-decoration:none;font-size:14.5px;font-weight:500;white-space:nowrap;transition:background-color .2s,color .2s}
+#cibhub .ch-nav:hover{color:#F2FBF6;background:rgba(255,255,255,.07)}
+#cibhub .ch-nav.on{color:#F2FBF6;background:rgba(92,224,160,.14)}
+#cibhub .ch-head-actions{display:flex;align-items:center;gap:8px}
+#cibhub .ch-ibtn{width:44px;height:44px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#D6EBE1;transition:background-color .2s,border-color .2s}
+#cibhub .ch-ibtn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26);color:#F2FBF6}
+#cibhub .ch-ibtn.round{border-radius:999px}
+
+/* ---------- Home hero ---------- */
+#cibhub .ch-hero{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:flex-end;gap:48px;padding-top:64px;padding-bottom:140px}
+#cibhub .ch-hero-main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px}
+#cibhub .ch-eyebrow{display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5CE0A0}
+#cibhub .ch-live{position:relative;display:inline-block;width:8px;height:8px;border-radius:50%;background:#5CE0A0;flex:none}
+#cibhub .ch-live::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:#5CE0A0;animation:chPing 2.4s cubic-bezier(0,0,.2,1) infinite}
+#cibhub .ch-h1{max-width:800px;font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:58px;font-size:clamp(40px,4.6cqi,66px);font-weight:600;line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+#cibhub .ch-h1 span{color:#5CE0A0}
+#cibhub .ch-lead{max-width:620px;font-size:18px;line-height:1.55;color:#A9C7BA}
+#cibhub .ch-sbar{max-width:680px;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 18px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#5CE0A0;transition:border-color .2s,box-shadow .2s,background-color .2s}
+#cibhub .ch-sbar:focus-within{border-color:#5CE0A0;background:rgba(255,255,255,.1);box-shadow:0 0 0 4px rgba(92,224,160,.16)}
+#cibhub .ch-sbar input{flex:1;min-width:0;height:48px;padding:0;border:0;outline:none;background:transparent;color:#F2FBF6;font-size:17px;box-shadow:none}
+#cibhub .ch-sbar input::placeholder{color:#86A99A;opacity:1}
+#cibhub .ch-kbd{font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;color:#A9C7BA;border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;border-radius:7px;padding:3px 7px;white-space:nowrap}
+#cibhub .ch-btn-mint{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:13px;border:0;background:#5CE0A0;color:#04261B;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .2s}
+#cibhub .ch-btn-mint:hover{background:#86EBBA;color:#04261B}
+#cibhub .ch-btn-mint.sm{height:44px}
+#cibhub .ch-quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#cibhub .ch-quick-label{margin-right:4px;font-size:13px;color:#86A99A}
+#cibhub .ch-qchip{display:inline-flex;align-items:center;height:40px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:#D6EBE1;font-size:13.5px;font-weight:500;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-qchip:hover{border-color:#5CE0A0;background:rgba(92,224,160,.1);color:#F2FBF6}
+#cibhub .ch-pulse{flex:1 1 340px;max-width:460px;display:flex;flex-direction:column;gap:18px;padding:24px;border-radius:22px;background:rgba(8,48,34,.72);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+#cibhub .ch-pulse-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cibhub .ch-label-mint{font-family:'JetBrains Mono',Consolas,monospace;font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5CE0A0}
+#cibhub .ch-pulse-note{font-size:12px;color:#86A99A}
+#cibhub .ch-pulse-big{display:flex;align-items:flex-end;gap:14px}
+#cibhub .ch-pulse-num{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:76px;font-weight:600;line-height:.86;letter-spacing:-.05em}
+#cibhub .ch-pulse-cap{padding-bottom:2px;font-size:15px;line-height:1.35;color:#A9C7BA}
+#cibhub .ch-lifebar{display:flex;gap:4px;height:12px}
+#cibhub .ch-lifebar span{border-radius:999px}
+#cibhub .ch-seg-prod{background:#5CE0A0}
+#cibhub .ch-seg-uat{background:repeating-linear-gradient(135deg,#F6B44B 0 3px,rgba(246,180,75,.35) 3px 6px)}
+#cibhub .ch-seg-dev{box-shadow:inset 0 0 0 1.5px #9DB7DD}
+#cibhub .ch-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#cibhub .ch-leg{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border-radius:13px;border:1px solid rgba(255,255,255,.09);background:transparent;color:#F2FBF6;text-align:left;transition:background-color .2s,border-color .2s}
+#cibhub .ch-leg:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.24)}
+#cibhub .ch-leg-k{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#A9C7BA}
+#cibhub .ch-leg-v{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:24px;font-weight:600;line-height:1.1}
+#cibhub .ch-rule{height:1px;background:rgba(255,255,255,.1)}
+#cibhub .ch-trows{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-trow{width:100%;display:grid;grid-template-columns:18px 120px minmax(0,1fr) 28px;align-items:center;gap:10px;min-height:32px;border-radius:8px;background:transparent;color:#D6EBE1;font-size:13.5px;text-align:left}
+#cibhub .ch-trow:hover{color:#F2FBF6}
+#cibhub .ch-trow svg{color:#5CE0A0}
+#cibhub .ch-trow-track{display:block;height:6px;border-radius:999px;background:rgba(255,255,255,.1)}
+#cibhub .ch-trow-fill{display:block;height:100%;border-radius:999px;background:#5CE0A0}
+#cibhub .ch-trow-n{font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;text-align:right}
+
+/* ---------- Status dots and chips ---------- */
+#cibhub .ch-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+#cibhub .ch-dot-prod{background:#0F9D58}
+#cibhub .ch-dot-uat{background:linear-gradient(90deg,#E08A00 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #E08A00}
+#cibhub .ch-dot-dev{box-shadow:inset 0 0 0 2px #4A6FA5}
+#cibhub .ch-dk .ch-dot-prod{background:#5CE0A0}
+#cibhub .ch-dk .ch-dot-uat{background:linear-gradient(90deg,#F6B44B 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #F6B44B}
+#cibhub .ch-dk .ch-dot-dev{box-shadow:inset 0 0 0 2px #9DB7DD}
+#cibhub .ch-st{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+#cibhub .ch-st::before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
+#cibhub .ch-st-prod{background:#E3F4EA;color:#0B6B3E}
+#cibhub .ch-st-prod::before{background:#0F9D58}
+#cibhub .ch-st-uat{background:#FFF0D6;color:#8A4B00}
+#cibhub .ch-st-uat::before{background:linear-gradient(90deg,#E08A00 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #E08A00}
+#cibhub .ch-st-dev{background:#E7EEF8;color:#2C4A70}
+#cibhub .ch-st-dev::before{box-shadow:inset 0 0 0 2px #4A6FA5}
+#cibhub .ch-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:#EEF3F1;color:#33463E;font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+#cibhub .ch-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+
+/* ---------- Category tiles ---------- */
+#cibhub .ch-tiles{position:relative;z-index:3;margin-top:-92px}
+#cibhub .ch-tiles-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px}
+#cibhub .ch-tile{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 16px 14px;border-radius:18px;color:#0E1F18;text-align:left;background:#FFFFFF;border:1px solid #DDE7E2;box-shadow:0 1px 0 rgba(5,38,27,.04),0 14px 34px -20px rgba(5,38,27,.32);transition:transform .25s,box-shadow .25s,border-color .25s}
+#cibhub .ch-tile:hover{transform:translateY(-3px);border-color:#B9D3C6;box-shadow:0 1px 0 rgba(5,38,27,.04),0 22px 42px -20px rgba(5,38,27,.38)}
+#cibhub .ch-tile.on{border-color:#008D52;box-shadow:0 0 0 3px rgba(0,141,82,.2),0 22px 42px -20px rgba(5,38,27,.38)}
+#cibhub .ch-tile-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#cibhub .ch-tile-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#E6F4EC;color:#007A47;transition:background-color .25s,color .25s}
+#cibhub .ch-tile.on .ch-tile-ic{background:#008D52;color:#FFFFFF}
+#cibhub .ch-tile-n{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:30px;font-weight:600;line-height:1;letter-spacing:-.04em}
+#cibhub .ch-tile-name{font-size:15px;font-weight:600;line-height:1.25}
+#cibhub .ch-tile-sub{font-size:12.5px;line-height:1.45;color:#4E635A}
+#cibhub .ch-tile-line{margin-top:auto;padding-top:10px;border-top:1px solid #E3ECE7;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.02em;color:#2E5A45}
+
+/* ---------- Sections ---------- */
+#cibhub .ch-section{display:flex;flex-direction:column;gap:20px;padding-top:64px;padding-bottom:8px}
+#cibhub .ch-sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+#cibhub .ch-sec-titles{display:flex;flex-direction:column;gap:8px;max-width:760px}
+#cibhub .ch-kicker{font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#007A47}
+#cibhub .ch-dk .ch-kicker{color:#5CE0A0;font-weight:500}
+#cibhub .ch-h2{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:36px;font-weight:600;line-height:1.1;letter-spacing:-.025em}
+#cibhub .ch-h2.lg{font-size:40px;letter-spacing:-.03em}
+#cibhub .ch-sec-lead{font-size:15px;color:#4E635A}
+#cibhub .ch-sec-lead.lg{font-size:16px}
+#cibhub .ch-dk .ch-sec-lead{color:#A9C7BA}
+#cibhub .ch-count{padding:6px 12px;border-radius:999px;background:#E4EDE8;color:#33463E;font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px}
+
+/* ---------- Toolbar ---------- */
+#cibhub .ch-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+#cibhub .ch-field{flex:1 1 240px;max-width:380px;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;background:#FFFFFF;border:1px solid #D3E0D9;color:#5E7269;transition:border-color .2s,box-shadow .2s}
+#cibhub .ch-field:focus-within{border-color:#008D52;box-shadow:0 0 0 3px rgba(0,141,82,.16)}
+#cibhub .ch-field input{flex:1;min-width:0;height:40px;padding:0;border:0;outline:none;background:transparent;color:#0E1F18;font-size:14px;box-shadow:none}
+#cibhub .ch-field input::placeholder{color:#5E7269;opacity:1}
+#cibhub .ch-segs{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:12px;background:#E4EDE8}
+#cibhub .ch-segs.end{margin-left:auto}
+#cibhub .ch-segs.start{align-self:flex-start}
+#cibhub .ch-seg{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:10px;background:transparent;color:#33463E;font-size:13.5px;font-weight:500;white-space:nowrap;transition:background-color .2s,color .2s,box-shadow .2s}
+#cibhub .ch-seg.strong{padding:0 16px;font-weight:600;letter-spacing:.02em}
+#cibhub .ch-seg:hover{background:rgba(255,255,255,.6);color:#0E1F18}
+#cibhub .ch-seg.on{background:#FFFFFF;color:#0E1F18;box-shadow:0 1px 2px rgba(5,38,27,.14),0 0 0 1px rgba(5,38,27,.05)}
+#cibhub .ch-fchip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 14px;border-radius:999px;border:1px solid #008D52;background:#E9F6EF;color:#00603A;font-size:13.5px;font-weight:600}
+#cibhub .ch-fchip:hover{background:#DDF1E6}
+#cibhub .ch-linkbtn{height:40px;padding:0 6px;background:transparent;color:#007A47;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#cibhub .ch-linkbtn:hover{color:#00603A}
+#cibhub .ch-mytools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 16px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE7E2}
+#cibhub .ch-mytools-label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+#cibhub .ch-mytools-label svg{fill:#008D52;color:#007A47}
+#cibhub .ch-vr{width:1px;height:20px;background:#DDE7E2}
+#cibhub .ch-hint{font-size:13.5px;color:#4E635A}
+#cibhub .ch-pins{display:flex;flex-wrap:wrap;gap:8px}
+#cibhub .ch-pchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:#E9F6EF;border:1px solid #BFE0CD;color:#00603A;font-size:13px;font-weight:600;text-decoration:none}
+#cibhub .ch-pchip:hover{background:#DDF1E6;color:#00603A}
+
+/* ---------- Cards ---------- */
+#cibhub .ch-groups{display:flex;flex-direction:column;gap:36px;padding-top:8px}
+#cibhub .ch-group{display:flex;flex-direction:column;gap:14px}
+#cibhub .ch-group-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-bottom:12px;border-bottom:1px solid #DDE7E2}
+#cibhub .ch-group-ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;background:#05261B;color:#5CE0A0}
+#cibhub .ch-h3{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:21px;font-weight:600;line-height:1.5;letter-spacing:-.015em}
+#cibhub .ch-group-count{padding:3px 9px;border-radius:999px;background:#E4EDE8;color:#33463E;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px}
+#cibhub .ch-group-sub{flex:1 1 240px;font-size:13.5px;color:#4E635A}
+#cibhub .ch-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(272px,100%),1fr));grid-auto-flow:dense;gap:14px}
+#cibhub .ch-card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border-radius:18px;background:#FFFFFF;border:1px solid #DDE7E2;transition:transform .25s,box-shadow .25s,border-color .25s}
+#cibhub .ch-card:hover{transform:translateY(-2px);border-color:#B9D3C6;box-shadow:0 18px 36px -22px rgba(5,38,27,.35)}
+#cibhub .ch-card.open{grid-column:1/-1;gap:18px;padding:22px;transform:none;border-color:#008D52;box-shadow:0 0 0 3px rgba(0,141,82,.14),0 26px 52px -30px rgba(5,38,27,.45)}
+#cibhub .ch-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#cibhub .ch-tic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:#EEF3F1;color:#007A47}
+#cibhub .ch-card-flags{display:flex;align-items:center;gap:2px}
+#cibhub .ch-pin{width:36px;height:36px;border-radius:10px;background:transparent;color:#6B7F76;display:inline-flex;align-items:center;justify-content:center;transition:background-color .2s,color .2s}
+#cibhub .ch-pin:hover{background:#EFF5F2;color:#33463E}
+#cibhub .ch-pin.on{color:#007A47}
+#cibhub .ch-pin.on svg{fill:#008D52}
+#cibhub .ch-card-body{display:flex;flex-direction:column;gap:4px}
+#cibhub .ch-h4{font-size:16px;font-weight:600;line-height:1.35}
+#cibhub .ch-meta{font-size:13px;color:#4E635A}
+#cibhub .ch-tlink{color:#0E1F18;text-decoration:none;background-image:linear-gradient(#008D52,#008D52);background-repeat:no-repeat;background-position:0 100%;background-size:0 2px;transition:background-size .25s,color .2s}
+#cibhub .ch-tlink:hover{color:#007A47;background-size:100% 2px}
+#cibhub .ch-tlink svg{margin-left:5px;vertical-align:-1px;opacity:.55}
+#cibhub .ch-card-foot{margin-top:auto;padding-top:12px;border-top:1px solid #E8EFEB;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#cibhub .ch-acc{display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;color:#4E635A}
+#cibhub .ch-dbtn{display:inline-flex;align-items:center;gap:4px;height:36px;margin-right:-6px;padding:0 8px 0 10px;border-radius:10px;background:transparent;color:#007A47;font-size:13px;font-weight:600;flex:none;transition:background-color .2s}
+#cibhub .ch-dbtn:hover{background:#EAF5EF}
+#cibhub .ch-x-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px}
+#cibhub .ch-x-id{display:flex;align-items:center;gap:14px;min-width:0}
+#cibhub .ch-x-ic{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;flex:none;background:#05261B;color:#5CE0A0}
+#cibhub .ch-x-titles{display:flex;flex-direction:column;gap:6px;min-width:0}
+#cibhub .ch-x-name{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-.02em}
+#cibhub .ch-x-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#cibhub .ch-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+#cibhub .ch-panel{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border-radius:14px;background:#F6FAF8;border:1px solid #E3ECE7}
+#cibhub .ch-plabel{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#4E635A}
+#cibhub .ch-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;font-size:13.5px}
+#cibhub .ch-dl dt{color:#4E635A;font-weight:400}
+#cibhub .ch-dl dd.soon{color:#5E7269;font-style:italic}
+#cibhub .ch-steps{display:flex;gap:6px}
+#cibhub .ch-step{flex:1 1 0;display:flex;flex-direction:column;gap:7px;font-size:12.5px;font-weight:600}
+#cibhub .ch-step .bar{display:block;height:6px;border-radius:999px;background:#DDE7E2}
+#cibhub .ch-step.done .bar,#cibhub .ch-step.cur .bar{background:#008D52}
+#cibhub .ch-step.cur .bar{box-shadow:0 0 0 3px rgba(0,141,82,.2)}
+#cibhub .ch-step.todo{color:#5E7269}
+#cibhub .ch-small{font-size:13.5px;color:#33463E}
+#cibhub .ch-small.muted{font-size:12.5px;color:#4E635A}
+#cibhub .ch-host{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#4E635A}
+#cibhub .ch-host .v{font-family:'JetBrains Mono',Consolas,monospace;color:#0E1F18;overflow-wrap:anywhere}
+#cibhub .ch-glist{display:flex;flex-direction:column;gap:8px}
+#cibhub .ch-grp{display:flex;align-items:flex-start;gap:10px;padding:10px 10px 10px 12px;border-radius:12px;background:#FFFFFF;border:1px solid #E3ECE7}
+#cibhub .ch-grp-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#cibhub .ch-grp code{font-size:12.5px;line-height:1.5;color:#0E1F18;overflow-wrap:anywhere}
+#cibhub .ch-rtag{align-self:flex-start;padding:2px 7px;border-radius:6px;background:#E6F4EC;color:#00603A;font-family:'JetBrains Mono',Consolas,monospace;font-size:10.5px;font-weight:600;letter-spacing:.06em;line-height:1.5;text-transform:uppercase;white-space:nowrap}
+#cibhub .ch-copy{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:9px;border:1px solid #D3E0D9;background:#FFFFFF;color:#33463E;font-size:12px;font-weight:600;flex:none;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-copy:hover{border-color:#008D52;color:#007A47}
+#cibhub .ch-copy.done{background:#E3F4EA;border-color:#9FD3B6;color:#0B6B3E}
+#cibhub .ch-note{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:12px;background:#FFFFFF;border:1px dashed #B9D3C6;font-size:13.5px;color:#33463E}
+#cibhub .ch-note svg{color:#007A47;margin-top:1px}
+#cibhub .ch-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-btn-p{background:#007A47;border:1px solid #007A47;color:#FFFFFF}
+#cibhub .ch-btn-p:hover{background:#00603A;border-color:#00603A;color:#FFFFFF}
+#cibhub .ch-btn-g{background:#FFFFFF;border:1px solid #D3E0D9;color:#0E1F18}
+#cibhub .ch-btn-g:hover{border-color:#008D52;color:#007A47}
+#cibhub .ch-ibtn-l{width:44px;height:44px;border-radius:12px;border:1px solid #D3E0D9;background:#FFFFFF;color:#33463E;display:inline-flex;align-items:center;justify-content:center;flex:none;transition:border-color .2s,color .2s}
+#cibhub .ch-ibtn-l:hover{border-color:#008D52;color:#007A47}
+
+/* ---------- List view ---------- */
+#cibhub .ch-tablebox{overflow-x:auto;border-radius:16px;border:1px solid #DDE7E2;background:#FFFFFF}
+#cibhub .ch-t{width:100%;min-width:1000px;border-collapse:separate;border-spacing:0;background:#FFFFFF;font-size:13.5px}
+#cibhub .ch-t thead th{padding:12px 16px;background:#F6FAF8;border:0;border-bottom:1px solid #DDE7E2;color:#4E635A;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;text-align:left;white-space:nowrap}
+#cibhub .ch-t tbody th,#cibhub .ch-t tbody td{padding:14px 16px;border:0;border-bottom:1px solid #E8EFEB;text-align:left;vertical-align:top;font-weight:400;font-size:13.5px;line-height:1.5;color:#0E1F18}
+#cibhub .ch-t tbody tr:last-child th,#cibhub .ch-t tbody tr:last-child td{border-bottom:0}
+#cibhub .ch-t tbody tr:hover th,#cibhub .ch-t tbody tr:hover td{background:#F7FBF9}
+#cibhub .ch-t-name{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#cibhub .ch-t-name .ch-tlink,#cibhub .ch-t-name .nm{font-size:14px;font-weight:600}
+#cibhub .ch-t-acc{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-t-g{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-family:'JetBrains Mono',Consolas,monospace;font-size:11.5px;line-height:1.5;overflow-wrap:anywhere}
+#cibhub .ch-t-note{font-size:12.5px;font-style:italic;color:#4E635A}
+#cibhub .ch-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 24px;text-align:center;border-radius:18px;border:1px dashed #B9D3C6;background:#FFFFFF}
+#cibhub .ch-empty-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:22px;font-weight:600}
+#cibhub .ch-empty-text{max-width:460px;font-size:14.5px;color:#4E635A}
+
+/* ---------- Pipeline ---------- */
+#cibhub .ch-pipeline{margin-top:72px;background:#05261B;color:#F2FBF6}
+#cibhub .ch-pipeline-in{display:flex;flex-direction:column;gap:32px;padding-top:72px;padding-bottom:72px}
+#cibhub .ch-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+#cibhub .ch-lane{display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+#cibhub .ch-lane-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#cibhub .ch-lane-titles{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-lane-step{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#86A99A}
+#cibhub .ch-lane-name{font-size:18px;font-weight:600}
+#cibhub .ch-lane-n{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:44px;font-weight:600;line-height:1;letter-spacing:-.04em}
+#cibhub .ch-lane-n.mint{color:#5CE0A0}
+#cibhub .ch-lane-list{display:flex;flex-direction:column;gap:8px}
+#cibhub .ch-lchip{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 12px 8px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#F2FBF6;font-size:14px;font-weight:500;text-align:left;transition:background-color .2s,border-color .2s}
+#cibhub .ch-lchip:hover{background:rgba(92,224,160,.1);border-color:rgba(92,224,160,.45);color:#F2FBF6}
+#cibhub .ch-lchip small{font-family:'JetBrains Mono',Consolas,monospace;font-size:10.5px;letter-spacing:.06em;color:#86A99A;white-space:nowrap}
+#cibhub .ch-lane .ch-btn-mint{margin-top:auto;align-self:flex-start}
+#cibhub .ch-bars{display:flex;flex-direction:column;gap:12px}
+#cibhub .ch-bar-row{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-bar-top{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+#cibhub .ch-bar-top .n{font-family:'JetBrains Mono',Consolas,monospace;color:#A9C7BA}
+#cibhub .ch-bar-track{height:6px;border-radius:999px;background:rgba(255,255,255,.08)}
+#cibhub .ch-bar-fill{height:100%;border-radius:999px;background:#5CE0A0}
+
+/* ---------- What's next ---------- */
+#cibhub .ch-next{gap:28px;padding-top:80px}
+#cibhub .ch-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+#cibhub .ch-mod{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:18px;background:#FFFFFF;border:1px solid #DDE7E2;transition:transform .25s,box-shadow .25s,border-color .25s}
+#cibhub .ch-mod:hover{transform:translateY(-3px);border-color:#B9D3C6;box-shadow:0 20px 40px -24px rgba(5,38,27,.35)}
+#cibhub .ch-mod-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#cibhub .ch-mic{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#05261B;color:#5CE0A0}
+#cibhub .ch-ptag{padding:4px 9px;border-radius:999px;background:#E7EEF8;color:#2C4A70;font-family:'JetBrains Mono',Consolas,monospace;font-size:10.5px;font-weight:600;letter-spacing:.08em;line-height:1.5;text-transform:uppercase}
+#cibhub .ch-mod-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:19px;font-weight:600;line-height:1.5;letter-spacing:-.01em}
+#cibhub .ch-mod-text{font-size:14px;line-height:1.55;color:#4E635A}
+#cibhub .ch-mod-src{margin-top:auto;padding-top:12px;border-top:1px solid #E8EFEB;font-family:'JetBrains Mono',Consolas,monospace;font-size:11.5px;color:#4E635A}
+
+/* ---------- Footer ---------- */
+#cibhub .ch-footer{margin-top:72px;background:#FFFFFF;border-top:1px solid #DDE7E2}
+#cibhub.ch-is-tool .ch-footer{margin-top:48px}
+#cibhub .ch-support{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;padding-top:48px;padding-bottom:48px}
+#cibhub .ch-support-msg{display:flex;align-items:flex-start;gap:16px;max-width:680px}
+#cibhub .ch-support-ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;background:#E6F4EC;color:#007A47}
+#cibhub .ch-support-text{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-support-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:24px;font-weight:600;line-height:1.25;letter-spacing:-.015em}
+#cibhub .ch-support-copy{font-size:15px;color:#4E635A}
+#cibhub .ch-support-actions{display:flex;flex-wrap:wrap;gap:10px}
+#cibhub .ch-mailbox{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;border:1px dashed #9FBFAE;color:#33463E;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px}
+#cibhub .ch-mailbox.dk{align-self:flex-start;height:40px;padding:0 14px;border-radius:11px;border-color:rgba(255,255,255,.3);color:#D6EBE1;font-size:12.5px}
+#cibhub .ch-bottom{border-top:1px solid #E8EFEB}
+#cibhub.ch-is-tool .ch-bottom{border-top:0}
+#cibhub .ch-bottom-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-top:18px;padding-bottom:18px;font-size:12.5px;color:#4E635A}
+
+/* ---------- Tool page ---------- */
+#cibhub .ch-th{position:relative;z-index:1;display:flex;flex-direction:column;gap:28px;padding-top:28px;padding-bottom:44px}
+#cibhub .ch-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px;color:#86A99A}
+#cibhub .ch-crumb{color:#A9C7BA;text-decoration:none}
+#cibhub .ch-crumb:hover{color:#F2FBF6;text-decoration:underline}
+#cibhub .ch-crumb-cur{color:#F2FBF6}
+#cibhub .ch-th-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 32px}
+#cibhub .ch-th-main{flex:999 1 560px;min-width:0;display:flex;align-items:flex-start;gap:22px}
+#cibhub .ch-th-ic{width:76px;height:76px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(92,224,160,.12);border:1px solid rgba(92,224,160,.35);color:#5CE0A0}
+#cibhub .ch-th-text{display:flex;flex-direction:column;gap:12px;min-width:0}
+#cibhub .ch-chip-dk{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#D6EBE1;font-size:12.5px;font-weight:500;line-height:1;white-space:nowrap}
+#cibhub .ch-th-h1{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:52px;font-size:clamp(36px,4cqi,58px);font-weight:600;line-height:1.04;letter-spacing:-.035em;overflow-wrap:anywhere}
+#cibhub .ch-th-sub{max-width:640px;font-size:17px;line-height:1.55;color:#A9C7BA}
+#cibhub .ch-th-actions{display:flex;flex-wrap:wrap;gap:10px}
+#cibhub .ch-btn-o{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.04);color:#F2FBF6;font-size:15px;font-weight:600;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-btn-o:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.38);color:#F2FBF6}
+#cibhub .ch-btn-o.on,#cibhub .ch-btn-o.done{border-color:#5CE0A0;color:#5CE0A0}
+#cibhub .ch-btn-o.on svg{fill:#5CE0A0}
+#cibhub .ch-btn-o.is-static{cursor:default;color:#A9C7BA}
+#cibhub .ch-life{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 22px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+#cibhub .ch-life li{display:flex;flex-direction:column;gap:10px;min-width:0}
+#cibhub .ch-life-track{display:flex;align-items:center}
+#cibhub .ch-node{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+#cibhub .ch-node.done{background:#5CE0A0;color:#04261B}
+#cibhub .ch-node.cur{box-shadow:inset 0 0 0 2px #5CE0A0}
+#cibhub .ch-node.todo{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+#cibhub .ch-link-line{flex:1;height:2px;margin:0 12px;background:#5CE0A0}
+#cibhub .ch-link-line.todo{background:rgba(255,255,255,.18)}
+#cibhub .ch-life-k{display:block;font-size:14px;font-weight:600}
+#cibhub .ch-life-k.cur{color:#5CE0A0}
+#cibhub .ch-life-v{display:block;font-size:12.5px;color:#86A99A}
+#cibhub .ch-life-v.cur{color:#A9C7BA}
+#cibhub .ch-tmain{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px;padding-top:36px;padding-bottom:8px}
+#cibhub .ch-tcol{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:20px}
+#cibhub .ch-tside{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:20px}
+#cibhub .ch-box{display:flex;flex-direction:column;gap:22px;padding:28px;border-radius:22px;background:#FFFFFF;border:1px solid #DDE7E2}
+#cibhub .ch-box.mid{gap:16px}
+#cibhub .ch-box.sm{gap:12px;padding:24px}
+#cibhub .ch-box.dark{background:#05261B;border-color:#05261B;color:#F2FBF6}
+#cibhub .ch-box-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 20px}
+#cibhub .ch-box-head.center{align-items:center}
+#cibhub .ch-box-id{flex:1 1 360px;min-width:0;display:flex;align-items:flex-start;gap:14px}
+#cibhub .ch-box-ic{width:44px;height:44px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;background:#E6F4EC;color:#007A47}
+#cibhub .ch-box-titles{display:flex;flex-direction:column;gap:4px;min-width:0}
+#cibhub .ch-box-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:26px;font-weight:600;line-height:1.2;letter-spacing:-.02em}
+#cibhub .ch-box-title.md{font-size:22px;letter-spacing:-.015em}
+#cibhub .ch-box-title.sm{font-size:19px;line-height:1.25;letter-spacing:-.01em}
+#cibhub .ch-box-text{font-size:14.5px;color:#4E635A}
+#cibhub .ch-box.dark .ch-box-text{font-size:14px;color:#A9C7BA}
+#cibhub .ch-tag-gray{padding:5px 10px;border-radius:999px;background:#EEF3F1;color:#4E635A;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;line-height:1.5;text-transform:uppercase;white-space:nowrap}
+#cibhub .ch-grpstack{display:flex;flex-direction:column;gap:10px}
+#cibhub .ch-grpbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 20px 20px 22px;border-radius:16px;background:#05261B;color:#F2FBF6}
+#cibhub .ch-grpbox-text{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-grpbox-label{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5CE0A0}
+#cibhub .ch-grpbox code{font-size:18px;font-weight:500;line-height:1.45;overflow-wrap:anywhere;color:#F2FBF6}
+#cibhub .ch-grpbox.compact{padding:16px 16px 16px 20px}
+#cibhub .ch-grpbox.compact code{font-size:15px}
+#cibhub .ch-howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px}
+#cibhub .ch-howto li{display:flex;align-items:flex-start;gap:12px}
+#cibhub .ch-num{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:#E6F4EC;color:#00603A;font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:14px;font-weight:600}
+#cibhub .ch-howto strong{display:block;font-size:14.5px;font-weight:600}
+#cibhub .ch-howto .d{display:block;font-size:13.5px;color:#4E635A}
+#cibhub .ch-soon{display:flex;align-items:flex-start;gap:14px;padding:18px;border-radius:16px;border:1px dashed #B9D3C6;background:#F6FAF8}
+#cibhub .ch-soon svg{color:#5E7269;margin-top:1px}
+#cibhub .ch-soon strong{display:block;font-size:15px;font-weight:600}
+#cibhub .ch-soon .d{display:block;font-size:14px;color:#4E635A}
+#cibhub .ch-minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+#cibhub .ch-mini{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:#F6FAF8;border:1px dashed #C9D8D0;color:#007A47}
+#cibhub .ch-mini strong{font-size:14.5px;font-weight:600;color:#0E1F18}
+#cibhub .ch-mini .d{font-size:13px;line-height:1.5;color:#4E635A}
+#cibhub .ch-dlist{display:flex;flex-direction:column}
+#cibhub .ch-dlist>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #E8EFEB}
+#cibhub .ch-dlist>div.stack{flex-direction:column;align-items:flex-start;gap:4px}
+#cibhub .ch-dlist>div:last-child{border-bottom:0;padding-bottom:0}
+#cibhub .ch-dlist dt{font-size:13.5px;color:#4E635A;font-weight:400}
+#cibhub .ch-dlist dd{font-size:14px;font-weight:500;text-align:right}
+#cibhub .ch-dlist .stack dd{font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;line-height:1.55;font-weight:400;text-align:left;overflow-wrap:anywhere}
+#cibhub .ch-rel{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1px solid #E3ECE7;background:#FFFFFF;color:#0E1F18;text-align:left;transition:border-color .2s,background-color .2s}
+#cibhub .ch-rel:hover{border-color:#008D52;background:#F6FAF8;color:#0E1F18}
+#cibhub .ch-rel-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#cibhub .ch-rel-text strong{font-size:14px;font-weight:600;line-height:1.35}
+#cibhub .ch-rel-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:#4E635A}
+
+/* ---------- Motion + small screens ---------- */
+@keyframes chSpin{to{transform:rotate(360deg)}}
+@keyframes chPing{0%{transform:scale(1);opacity:.65}80%,100%{transform:scale(2.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){#cibhub .ch-orb,#cibhub .ch-live::after{animation:none}#cibhub .ch-tile,#cibhub .ch-card,#cibhub .ch-mod{transition:none}}
+@media (max-width:760px){
+#cibhub .ch-hide-sm{display:none !important}
+#cibhub .ch-header-in{gap:10px 12px}
+#cibhub .ch-head-actions{order:1;margin-left:auto}
+#cibhub .ch-head-actions .ch-ibtn:not(.round){display:none}
+#cibhub .ch-navs{order:2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+}
+@container (max-width:760px){
+#cibhub .ch-hide-sm{display:none !important}
+#cibhub .ch-header-in{gap:10px 12px}
+#cibhub .ch-head-actions{order:1;margin-left:auto}
+#cibhub .ch-head-actions .ch-ibtn:not(.round){display:none}
+#cibhub .ch-navs{order:2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+}
+</style>
+</head>
+<body>
+<div id="cibhub">
+
+<section class="ch-band ch-dk">
+<svg class="ch-orbits ch-hide-sm" aria-hidden="true" focusable="false" viewBox="0 0 800 800">
+<g fill="none" stroke="#5CE0A0">
+<circle cx="400" cy="400" r="110" stroke-opacity="0.3"/>
+<circle cx="400" cy="400" r="190" stroke-opacity="0.2"/>
+<circle cx="400" cy="400" r="270" stroke-opacity="0.14" stroke-dasharray="2 7"/>
+<circle cx="400" cy="400" r="350" stroke-opacity="0.09"/>
+</g>
+<circle cx="400" cy="400" r="3" fill="#5CE0A0" fill-opacity="0.6"/>
+<g class="ch-orb"><circle cx="400" cy="210" r="14" fill="#5CE0A0" fill-opacity="0.14"/><circle cx="400" cy="210" r="5" fill="#5CE0A0"/></g>
+<g class="ch-orb r"><circle cx="670" cy="400" r="4.5" fill="#F6B44B"/></g>
+<g class="ch-orb s"><circle cx="50" cy="400" r="4" fill="none" stroke="#9DB7DD" stroke-width="2"/></g>
+</svg>
+
+<header class="ch-header">
+<div class="ch-wrap ch-header-in">
+<a class="ch-brand" href="#cibhub" data-act="home">
+<span class="ch-logo"><img src="logo.png" alt="BNP Paribas Compliance" onerror="this.parentNode.className+=' ch-logo-missing';this.parentNode.removeChild(this);"><span class="ch-logo-ph">Logo</span></span>
+<span class="ch-brand-text"><span class="ch-brand-name">Compliance CIB</span><span class="ch-brand-sub">Tools &amp; Reporting Hub</span></span>
+</a>
+<nav class="ch-navs" aria-label="Primary">
+<a class="ch-nav on" href="#cibhub" data-act="nav" data-target="top" aria-current="page">Home</a>
+<a class="ch-nav" href="#ch-directory" data-act="nav" data-target="ch-directory">Directory</a>
+<a class="ch-nav" href="#ch-pipeline" data-act="nav" data-target="ch-pipeline">Pipeline</a>
+<a class="ch-nav" href="#ch-next" data-act="nav" data-target="ch-next">What’s next</a>
+<a class="ch-nav" href="#ch-support" data-act="nav" data-target="ch-support">Support</a>
+</nav>
+<div class="ch-head-actions">
+<button type="button" class="ch-ibtn" aria-label="Notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8.5a6 6 0 1 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15 6 8.5z M10.2 20a2 2 0 0 0 3.6 0"/></svg></button>
+<button type="button" class="ch-ibtn" aria-label="Help"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.6-2.7 2.6 M12 16.8h.01"/></svg></button>
+<button type="button" class="ch-ibtn round" aria-label="Your profile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 20.5a7 7 0 0 0-14 0 M12 12.5a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5z"/></svg></button>
+</div>
+</div>
+</header>
+
+<div class="ch-wrap ch-hero" data-view="home">
+<div class="ch-hero-main">
+<p class="ch-eyebrow"><span class="ch-live"></span><span>Compliance CIB · Transversal Services and Solutions</span></p>
+<h1 class="ch-h1">Every tool and report. <span>One front door.</span></h1>
+<p class="ch-lead">Open Power BI reports and SharePoint tools, see what’s live, in UAT or in development, and copy the exact MyIAM group you need for access.</p>
+<div class="ch-sbar">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4.2-4.2"/></svg>
+<label for="ch-hub-search" class="ch-sr">Search tools, reports and MyIAM groups</label>
+<input id="ch-hub-search" class="ch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search tools and reports, or a MyIAM group">
+<span class="ch-kbd ch-hide-sm">Ctrl K</span>
+<button type="button" class="ch-btn-mint" data-act="nav" data-target="ch-directory">Browse<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14 M13 6l6 6-6 6"/></svg></button>
+</div>
+<div class="ch-quick"><span class="ch-quick-label">Quick filters</span><span class="ch-contents" data-slot="quick"></span></div>
+</div>
+
+<aside class="ch-pulse" aria-label="Portfolio pulse">
+<div class="ch-pulse-top"><span class="ch-label-mint">Portfolio pulse</span><span class="ch-pulse-note">From this directory</span></div>
+<div class="ch-pulse-big"><span class="ch-pulse-num" data-slot="n-total"></span><span class="ch-pulse-cap">tools and reports<br>in <span data-slot="n-cats"></span> categories</span></div>
+<div class="ch-lifebar" aria-hidden="true"><span class="ch-seg-prod" data-slot="bar-prod"></span><span class="ch-seg-uat" data-slot="bar-uat"></span><span class="ch-seg-dev" data-slot="bar-dev"></span></div>
+<div class="ch-legend">
+<button type="button" class="ch-leg" data-act="legend" data-status="prod"><span class="ch-leg-k"><span class="ch-dot ch-dot-prod"></span>Prod</span><span class="ch-leg-v" data-slot="n-prod"></span></button>
+<button type="button" class="ch-leg" data-act="legend" data-status="uat"><span class="ch-leg-k"><span class="ch-dot ch-dot-uat"></span>UAT</span><span class="ch-leg-v" data-slot="n-uat"></span></button>
+<button type="button" class="ch-leg" data-act="legend" data-status="dev"><span class="ch-leg-k"><span class="ch-dot ch-dot-dev"></span>Dev</span><span class="ch-leg-v" data-slot="n-dev"></span></button>
+</div>
+<div class="ch-rule"></div>
+<div class="ch-trows">
+<button type="button" class="ch-trow" data-act="legend" data-type="pbi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16 M7 16v-4 M12 16V7 M17 16v-7"/></svg><span>Power BI</span><span class="ch-trow-track"><span class="ch-trow-fill" data-slot="w-pbi"></span></span><span class="ch-trow-n" data-slot="n-pbi"></span></button>
+<button type="button" class="ch-trow" data-act="legend" data-type="sp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 5h17v14h-17z M3.5 9h17 M8.5 9v10"/></svg><span>SharePoint / Web</span><span class="ch-trow-track"><span class="ch-trow-fill" data-slot="w-sp"></span></span><span class="ch-trow-n" data-slot="n-sp"></span></button>
+</div>
+</aside>
+</div>
+
+<div class="ch-wrap ch-th" data-view="tool" data-slot="tool-hero" hidden></div>
+</section>
+
+<div data-view="home">
+<section class="ch-wrap ch-tiles" aria-label="Browse by category"><div class="ch-tiles-grid" data-slot="tiles"></div></section>
+
+<section class="ch-wrap ch-section" id="ch-directory">
+<div class="ch-sec-head">
+<div class="ch-sec-titles">
+<p class="ch-kicker">Directory</p>
+<h2 class="ch-h2">All tools &amp; reports</h2>
+<p class="ch-sec-lead">Click a tool name to open it. Click Details to see its domain, team, description and access rights.</p>
+</div>
+<p class="ch-count" aria-live="polite" data-slot="count"></p>
+</div>
+
+<div class="ch-toolbar">
+<div class="ch-field">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4.2-4.2"/></svg>
+<label for="ch-dir-search" class="ch-sr">Filter tools</label>
+<input id="ch-dir-search" class="ch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Filter by name, domain or group">
+</div>
+<div class="ch-segs" role="group" aria-label="Status">
+<button type="button" class="ch-seg" data-act="status" data-val="all">All</button>
+<button type="button" class="ch-seg" data-act="status" data-val="prod"><span class="ch-dot ch-dot-prod"></span>Prod</button>
+<button type="button" class="ch-seg" data-act="status" data-val="uat"><span class="ch-dot ch-dot-uat"></span>UAT</button>
+<button type="button" class="ch-seg" data-act="status" data-val="dev"><span class="ch-dot ch-dot-dev"></span>Dev</button>
+</div>
+<div class="ch-segs" role="group" aria-label="Type">
+<button type="button" class="ch-seg" data-act="type" data-val="all">All types</button>
+<button type="button" class="ch-seg" data-act="type" data-val="pbi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16 M7 16v-4 M12 16V7 M17 16v-7"/></svg>Power BI</button>
+<button type="button" class="ch-seg" data-act="type" data-val="sp"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 5h17v14h-17z M3.5 9h17 M8.5 9v10"/></svg>SharePoint / Web</button>
+</div>
+<span class="ch-contents" data-slot="active"></span>
+<div class="ch-segs end" role="group" aria-label="View">
+<button type="button" class="ch-seg" data-act="view" data-val="cards"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z"/></svg>Cards</button>
+<button type="button" class="ch-seg" data-act="view" data-val="list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01"/></svg>List</button>
+</div>
+</div>
+
+<div class="ch-mytools">
+<span class="ch-mytools-label"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>My tools</span>
+<span class="ch-vr" aria-hidden="true"></span>
+<span class="ch-contents" data-slot="pins"></span>
+</div>
+
+<div data-slot="dir"></div>
+</section>
+
+<section class="ch-pipeline ch-dk" id="ch-pipeline">
+<div class="ch-wrap ch-pipeline-in">
+<div class="ch-sec-titles" style="max-width:700px">
+<p class="ch-kicker">Release pipeline</p>
+<h2 class="ch-h2 lg">What’s on its way to production</h2>
+<p class="ch-sec-lead lg">Every tool takes the same path: built in Dev, validated in UAT, then released to Prod, where its MyIAM access group is created.</p>
+</div>
+<div class="ch-lanes">
+<div class="ch-lane">
+<div class="ch-lane-head"><div class="ch-lane-titles"><span class="ch-lane-step"><span class="ch-dot ch-dot-dev"></span>Step 01</span><span class="ch-lane-name">In development</span></div><span class="ch-lane-n" data-slot="lane-n-dev"></span></div>
+<div class="ch-lane-list" data-slot="lane-dev"></div>
+</div>
+<div class="ch-lane">
+<div class="ch-lane-head"><div class="ch-lane-titles"><span class="ch-lane-step"><span class="ch-dot ch-dot-uat"></span>Step 02</span><span class="ch-lane-name">In UAT</span></div><span class="ch-lane-n" data-slot="lane-n-uat"></span></div>
+<div class="ch-lane-list" data-slot="lane-uat"></div>
+</div>
+<div class="ch-lane">
+<div class="ch-lane-head"><div class="ch-lane-titles"><span class="ch-lane-step"><span class="ch-dot ch-dot-prod"></span>Step 03</span><span class="ch-lane-name">Live in Prod</span></div><span class="ch-lane-n mint" data-slot="lane-n-prod"></span></div>
+<div class="ch-bars" data-slot="prod-bars"></div>
+<button type="button" class="ch-btn-mint sm" data-act="legend" data-status="prod">Browse live tools<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14 M13 6l6 6-6 6"/></svg></button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="ch-wrap ch-section ch-next" id="ch-next">
+<div class="ch-sec-titles" style="max-width:780px">
+<p class="ch-kicker">What’s next for the hub</p>
+<h2 class="ch-h2 lg">Built to grow: modules that can plug in next</h2>
+<p class="ch-sec-lead lg">The hub is built from modules, so new capabilities can slot in without a redesign. These are candidates for upcoming releases. None of them is live yet.</p>
+</div>
+<div class="ch-mods">
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Ask the Hub</h3><p class="ch-mod-text">Ask in plain words, such as “which report shows SAR KPIs?” or “which group opens KYC Reporting?”, and get the tool plus the MyIAM group to request.</p><p class="ch-mod-src">Could draw on: an approved internal AI service</p></article>
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M10.8 12.2 19 4 M16 7l2.5 2.5 M13.5 9.5l2 2"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Access tracker</h3><p class="ch-mod-text">See which tools you can already open, and follow your pending MyIAM requests in one list.</p><p class="ch-mod-src">Could draw on: MyIAM, integration to confirm</p></article>
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.7-4.3L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.7 4.3L20 16 M20 20v-4h-4"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Data freshness</h3><p class="ch-mod-text">Show when each Power BI report last refreshed and when the next refresh runs, so nobody presents stale figures.</p><p class="ch-mod-src">Could draw on: Power BI Report Server REST API</p></article>
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4h3l7 4.5v-13L7 10z M17.5 9a3.5 3.5 0 0 1 0 6"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Releases &amp; announcements</h3><p class="ch-mod-text">Release notes for every tool, plus a feed of what moved from UAT to Prod and when.</p><p class="ch-mod-src">Could draw on: a SharePoint list</p></article>
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Guides &amp; training</h3><p class="ch-mod-text">User guides, short walkthroughs and FAQs on each tool page, filling in every description marked “coming soon”.</p><p class="ch-mod-src">Could draw on: a SharePoint document library</p></article>
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4z M12 8v8 M8 12h8"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Request a tool</h3><p class="ch-mod-text">Send a new reporting need to the CTB Data &amp; Tool team and follow it through Dev, UAT and Prod in the pipeline above.</p><p class="ch-mod-src">Could draw on: a SharePoint list with approvals</p></article>
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l2.5-6.5 5 13L17 12h4"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Usage insights</h3><p class="ch-mod-text">See which tools each team opens most, to decide what to build, improve or retire next.</p><p class="ch-mod-src">Could draw on: report server and SharePoint usage logs</p></article>
+<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z"/></svg></span><span class="ch-ptag">Planned</span></div><h3 class="ch-mod-title">Your region, your access</h3><p class="ch-mod-text">Set your region once (AMER, EMEA, APAC or Global) and see only the access groups that apply to you.</p><p class="ch-mod-src">Could draw on: the user’s profile</p></article>
+</div>
+</section>
+</div>
+
+<div class="ch-wrap ch-tmain" data-view="tool" data-slot="tool-main" hidden></div>
+
+<footer class="ch-footer">
+<div class="ch-wrap ch-support" id="ch-support" data-view="home">
+<div class="ch-support-msg">
+<span class="ch-support-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v13h-17z M4 6.5l8 6.5 8-6.5"/></svg></span>
+<div class="ch-support-text">
+<h2 class="ch-support-title">Questions or access requests?</h2>
+<p class="ch-support-copy">For any questions or access requests, please contact the CTB Data &amp; Tool team.</p>
+</div>
+</div>
+<div class="ch-support-actions">
+<span class="ch-mailbox">[CTB Data &amp; Tool mailbox]</span>
+<button type="button" class="ch-btn ch-btn-p" data-act="top">Back to top<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5 M6 11l6-6 6 6"/></svg></button>
+</div>
+</div>
+<div class="ch-bottom">
+<div class="ch-wrap ch-bottom-in">
+<span>Compliance CIB Transversal Services and Solutions (Tools/Reporting)</span>
+<span>Access rights are managed in MyIAM</span>
+</div>
+</div>
+</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('cibhub');
+  if (!root) return;
+
+  /* =====================================================================
+     DATA: edit tools here.
+     Each row: [id, name, category, type, status, domain, url, MyIAM groups, access note, BAU team]
+       type     'pbi' (Power BI) or 'sp' (SharePoint / Web)
+       status   'prod', 'uat' or 'dev'
+       url      '' when there is no link yet
+       groups   a list of group names; use [label, group] for regional or per-dashboard groups
+       note     use instead of groups when there is no group yet (see the k values below)
+       team     leave out to use the default BAU team
+     ===================================================================== */
+  const PBI = 'https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/';
+  const SP = 'https://sharepoint.cib.echonet/';
+  const SPG = 'SPSE | EMEA | SharePoint | ';
+  const DEFAULT_TEAM = 'CTB Data & Tool';
+  const PENDING = { k: 'pending', text: 'To be created once in Prod' };
+  const regional = (fn) => ['AMER', 'EMEA', 'APAC', 'GLOBAL'].map((r) => [r, fn(r)]);
+
+  const ICON = {
+    shield: 'M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z M8.5 12.2l2.4 2.4 4.6-4.8',
+    fileSearch: 'M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8l-5-5z M14 3v5h5 M11.5 17a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M13.3 16.3l1.7 1.7',
+    candles: 'M8 4.5v4 M8 14.5v4 M6 8.5h4v6H6z M16 3.5v3 M16 11.5v4 M14 6.5h4v5h-4z M3.5 20.5h17',
+    db: 'M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3z M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+    kanban: 'M4 4h4.5v16H4z M10 4h4.5v10H10z M16 4h4v7h-4z',
+    flask: 'M9 3h6 M10 3v6.2L4.6 18.3A1.8 1.8 0 0 0 6.1 21h11.8a1.8 1.8 0 0 0 1.5-2.7L14 9.2V3 M7.2 15h9.6',
+    chart: 'M4 20h16 M7 16v-4 M12 16V7 M17 16v-7',
+    site: 'M3.5 5h17v14h-17z M3.5 9h17 M8.5 9v10',
+    ext: 'M7 17 17 7 M8 7h9v9',
+    x: 'M6 6l12 12 M18 6 6 18',
+    chevron: 'M6 9l6 6 6-6',
+    star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+    key: 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M10.8 12.2 19 4 M16 7l2.5 2.5 M13.5 9.5l2 2',
+    copy: 'M9 9h11v11H9z M5 15H4V4h11v1',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
+    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v5 M12 7.6h.01',
+    link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1 M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1',
+    doc: 'M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8l-5-5z M14 3v5h5 M8.5 13h7 M8.5 16.5h5',
+    refresh: 'M20 11a8 8 0 0 0-14.7-4.3L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.7 4.3L20 16 M20 20v-4h-4',
+    megaphone: 'M4 10v4h3l7 4.5v-13L7 10z M17.5 9a3.5 3.5 0 0 1 0 6',
+    book: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3',
+    activity: 'M3 12h4l2.5-6.5 5 13L17 12h4',
+    mail: 'M3.5 5.5h17v13h-17z M4 6.5l8 6.5 8-6.5'
+  };
+
+  const CATS = [
+    { id: 'ccrm', name: 'CCRM', tag: 'CCRM', sub: 'Compliance Control & Risk Management: procedures, controls, RCSA, HI, territories', icon: ICON.shield },
+    { id: 'fs', name: 'Financial Security', tag: 'FIN SEC', sub: 'AML, KYC, SAR and investigation tools', icon: ICON.fileSearch },
+    { id: 'mi', name: 'Market Integrity', tag: 'MKT INT', sub: 'Market integrity, surveillance, Control Room', icon: ICON.candles },
+    { id: 'dg', name: 'Data Governance', tag: 'DATA GOV', sub: 'Data governance and data quality', icon: ICON.db },
+    { id: 'dt', name: 'Data & Tool', tag: 'DATA & TOOL', sub: 'Team project steering', icon: ICON.kanban },
+    { id: 'dev', name: 'In Development', tag: 'IN DEV', sub: 'Projects not yet in production', icon: ICON.flask }
+  ];
+
+  const ROWS = [
+    ['checkmyp', 'CheckMyP', 'ccrm', 'pbi', 'prod', 'All', PBI + '1-PROCEDURE/Dashboards%20CheckMyP', ['Power BI PROCEDURE Browsers PRD']],
+    ['group-hi', 'Group HI Reporting', 'ccrm', 'pbi', 'prod', 'All', PBI + 'COMPLIANCE%20GROUP%20DASHBOARDS/Group_HI%20Reporting', ['Power BI HI_REPORT_CPL Browsers PRD']],
+    ['hi-reporting', 'HI Reporting', 'ccrm', 'pbi', 'prod', 'All', PBI + '3-HI_MONITORING/HI%20Reporting', ['Power BI HI_MONITORING Browsers PRD']],
+    ['rcsa-kpi', 'RCSA KPI Reporting', 'ccrm', 'pbi', 'prod', 'All', PBI + '2-RCSA_KPI/CIB_CCRM_CPL_RCSA_KPI_DASHBOARD', ['Power BI RCSA_KPI Browsers PRD']],
+    ['rcsa-monitoring', 'RCSA Monitoring', 'ccrm', 'pbi', 'prod', 'All', PBI + '2-RCSA_MONITORING/CIB_CCRM_CPL_RCSA_Monitoring_DASHBOARD', ['Power BI RCSA_MONITORING Browsers PRD']],
+    ['cpl-spain', 'CPL Spain Dashboard', 'ccrm', 'pbi', 'prod', 'All', PBI + 'CPL%20Territory/CPL%20Spain%20Dashboard', ['EMEA Power BI CCRM CPL KPI Report Browsers PRD']],
+    ['cit-result', 'CIT Result Reporting', 'ccrm', 'pbi', 'prod', 'All', PBI + 'Compliance%20Independent%20Testing/Independent%20testing%20results/Compliance%20Independant%20Testing%20Reporting%20Dashboard%20Home%20Page', regional((r) => 'EMEA Power BI CIB CPL CIT REPORT ' + r + ' Browsers PRD')],
+    ['cpl-territories', 'CPL Territories', 'ccrm', 'sp', 'prod', 'All', SP + 'teams/CPL_CIB_Territories/SitePages/Data%20Collection%20Request.aspx', [SPG + 'CPL_CIB_Territories | CPL CIB Territory Members']],
+    ['icce', 'ICCE Breach Data Centralisation', 'ccrm', 'sp', 'prod', 'All', SP + 'cc/Compliance-CIB-Control/1LoD%20Supervision/ICCE%20Dashboard/SitePages/CIB%20ICCE%20%20(Admin).aspx', [], { k: 'check', text: 'To be checked' }],
+    ['cib-cit-result', 'CIB CIT Result Reporting', 'ccrm', 'sp', 'prod', 'All', SP + 'sites/CITEuropeIndependentTestingandControls', regional((r) => SPG + 'CITEuropeIndependentTestingandControls | CIT_' + r)],
+    ['cit-digitization', 'CIB CIT Control Digitization', 'ccrm', 'sp', 'uat', 'All', SP + 'sites/ComplianceCIBControlsTestingexecution/SitePages/Home.aspx', [SPG + 'ComplianceCIBControlsTestingexecution | Compliance CIB Controls & Testing execution Members']],
+    ['l3-scrutiny', 'L3 Scrutiny Report', 'fs', 'pbi', 'prod', 'AML', PBI + '6-AML/L3/Canopy_Scrutiny_Report', ['EMEA Power BI CCRM L3 Scrutiny Report Browsers PRD']],
+    ['sar-kpi', 'SAR KPI Reporting', 'fs', 'pbi', 'prod', 'AML', PBI + 'AML_SAR/KPI%20SAR%20CBK%20FR%20L3', ['Power BI SAR_CBK Browsers PRD'], null, 'CTB Data & Analytics'],
+    ['cib-aml', 'CIB AML Dashboard', 'fs', 'pbi', 'prod', 'AML', PBI + 'CIB%20AML%20Dashboard/CIB%20AML_KPIs', ['Power BI CIB AML KPI ALL BL PROD'], null, 'CTB Data & Analytics'],
+    ['kyc-reporting', 'KYC Reporting', 'fs', 'pbi', 'prod', 'FS', PBI + 'KYC/CIB%20KYC%20KPIs', ['EMEA Power BI CIB CPL FS KYC Browsers PRD']],
+    ['fs-reporting', 'FS Reporting', 'fs', 'pbi', 'uat', 'FS', 'https://powerbi.dev.echonet/reports/powerbi/PROJECTS/EMEA/PBI_CIBCCRM/Financial%20Securities/FS%20Reporting', [], PENDING],
+    ['aml-dg-portal', 'AML DataGovernance Portal', 'fs', 'sp', 'prod', 'All', 'https://transactionmonitoring-data.cib.echonet/', [], { k: 'open', text: 'Open to all — read only' }],
+    ['kyc-addons', 'KYC Local Add-Ons OnePager', 'fs', 'sp', 'prod', 'KYC', SP + 'sites/CIBKYCAddOns/SitePages/KycTable.aspx', [], { k: 'open', text: 'Open to all — read-only mode' }],
+    ['sar-database', 'SAR Database Storage', 'fs', 'sp', 'prod', 'FS', SP + 'teams/SAR-Database-Storage/Lists/SAR%20DATABASE/Tiles.aspx', [SPG + 'SAR-Database-Storage | SAR Database Storage Members']],
+    ['l3-canopy', 'L3 Canopy Extract', 'fs', 'sp', 'prod', 'FS', SP + 'sites/L3CanopyExtract/default.aspx', [SPG + 'L3CanopyExtract | L3CanopyExtract Members']],
+    ['fsi-vault', 'FSI Vault', 'fs', 'sp', 'uat', 'FS', SP + 'sites/FSIVault/SitePages/Home.aspx', [SPG + 'FSIVault | TMI Investigators']],
+    ['kyc-core', 'KYC Core Checklist', 'fs', 'sp', 'dev', 'KYC', SP + 'sites/CPLCIB_KYC_Core/SitePages/Home.aspx', [SPG + 'CPLCIB_KYC_Core | CPLCIB_KYC_Core Members']],
+    ['kyc-assessment', 'Compliance Assessment Form', 'fs', 'sp', 'dev', 'KYC', SP + 'sites/KYCComplianceAssessment/default.aspx', [SPG + 'KYCComplianceAssessment | KYCComplianceAssessment Members']],
+    ['mi-reporting', 'Market Integrity Reporting', 'mi', 'pbi', 'prod', 'Market Integrity', PBI + 'MI%20Reporting/MI%20Reporting', ['EMEA Power BI CCRM MARKET INTEGRITY Browsers PRD']],
+    ['amf-reporting', 'AMF Reporting', 'mi', 'pbi', 'prod', 'Market Integrity', PBI + 'MI%20Reporting/AMF_Reporting', ['EMEA Power BI CCRM MI AMF Report Browsers PRD']],
+    ['cobalt', 'COBALT Navigator', 'mi', 'pbi', 'prod', 'Market Integrity', PBI + '5-3C/COBALT%20Navigator', ['EMEA Power BI CCRM 3C Report Browsers PRD', 'EMEA Power BI CCRM COBALT MGMT REPORT Browsers PRD', 'EMEA Power BI CCRM SURVEILLANCE Browsers PRD'], null, 'Record Keeping and CTB Data & Tool'],
+    ['chaperone', 'Control Room Chaperone', 'mi', 'sp', 'prod', 'All', SP + 'sites/EMEAControlRoomChaperoneInteractionRequests/SitePages/Home.aspx', [SPG + 'EMEAControlRoomChaperoneInteractionRequests | CPL Group', SPG + 'EMEAControlRoomChaperoneInteractionRequests | Bankers Group']],
+    ['dg-sanctions', 'Data Governance – Sanctions', 'dg', 'pbi', 'prod', 'FS', PBI + 'Data%20Governance%20-%20Sanctions/SENTINEL%20CIB%20-%20Setup', [['Operational Stats Dashboard', 'Power BI DG_SANTIONS_OPE Browsers Prod'], ['Other dashboards', 'Power BI DG_SANTIONS Browsers Prod']]],
+    ['project-pbi', 'CIB Project Reporting', 'dt', 'pbi', 'prod', 'All', PBI + '7-CIB_CPL_PROJECT_MANAGEMENT/StatusReportingFR', [], { k: 'tbd', text: 'TBD — as of today handled by the CTB Data & Tool team' }],
+    ['project-sp', 'CIB Project Reporting', 'dt', 'sp', 'prod', 'All', SP + 'teams/CIBComplianceProjectReporting/SitePages/All%20COO%20Projects.aspx', ['CIBComplianceProjectReporting Members']],
+    ['headcount', 'Head Count Reporting', 'dev', 'pbi', 'dev', 'All', '', [], PENDING],
+    ['recos-pca', 'Recos PCA & Siap', 'dev', 'pbi', 'dev', 'All', '', [], PENDING],
+    ['cbk-memo', 'CBK Memo & Siap', 'dev', 'pbi', 'dev', 'All', '', [], PENDING],
+    ['fsi-vault-siap', 'FSI Vault & Siap', 'dev', 'pbi', 'dev', 'All', '', [], PENDING],
+    ['headcount-tool', 'Head Count Reporting Tool', 'dev', 'sp', 'dev', 'All', SP + 'sites/CPLCIBHCMonitoring/SitePages/Home.aspx', [SPG + 'CPLCIBHCMonitoring | CPL CIB HC Monitoring Members']]
+  ];
+
+  // Optional one-line subtitle per tool page (otherwise the category description is used).
+  const SUBTITLES = { 'cit-result': 'Compliance Independent Testing results, reported in Power BI.' };
+
+  /* =====================================================================
+     Derived data
+     ===================================================================== */
+  const TYPE = { pbi: 'Power BI', sp: 'SharePoint / Web' };
+  const ST = { prod: 'Prod', uat: 'UAT', dev: 'Dev' };
+  const ORDER = ['dev', 'uat', 'prod'];
+  const REGIONS = ['AMER', 'EMEA', 'APAC', 'GLOBAL'];
+  const LIFE = { dev: 'In development — not yet released.', uat: 'In user acceptance testing — not yet in production.', prod: 'Live in production.' };
+  const NOTE_SUMMARY = { open: 'Open to all · read only', pending: 'Group to be created in Prod', check: 'Access to be checked', tbd: 'Handled by CTB Data & Tool' };
+  const NOTE_INTRO = { open: 'No MyIAM request is needed for this tool.', pending: 'There is no MyIAM group for this tool yet.', check: 'The MyIAM group for this tool has not been confirmed yet.', tbd: 'There is no MyIAM group for this tool yet.' };
+  const STOP = ['reporting', 'report', 'dashboard', 'cib', 'kpi', 'tool', 'data', 'and', 'the', 'of', 'portal', 'form', 'extract', 'storage', 'checklist', 'navigator', 'monitoring'];
+
+  const catById = {};
+  CATS.forEach((c) => { catById[c.id] = c; });
+  const nameCount = {};
+  ROWS.forEach((r) => { nameCount[r[1]] = (nameCount[r[1]] || 0) + 1; });
+  const byId = {};
+  const TOOLS = ROWS.map((r, index) => {
+    const t = { index: index, id: r[0], name: r[1], cat: r[2], type: r[3], status: r[4], domain: r[5], url: r[6] || '', note: r[8] || null, team: r[9] || DEFAULT_TEAM };
+    t.access = (r[7] || []).map((a) => (Array.isArray(a) ? { r: a[0], g: a[1] } : { r: '', g: a }));
+    t.catName = catById[t.cat].name;
+    t.catTag = catById[t.cat].tag;
+    t.host = t.url ? t.url.split('/')[2] : '';
+    t.short = nameCount[t.name] > 1 ? t.name + ' (' + TYPE[t.type] + ')' : t.name;
+    t.words = t.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && STOP.indexOf(w) === -1);
+    t.hay = [t.name, t.catName, TYPE[t.type], ST[t.status], t.domain, t.team, t.host, t.note ? t.note.text : '']
+      .concat(t.access.map((a) => a.r + ' ' + a.g)).join(' ').toLowerCase();
+    byId[t.id] = t;
+    return t;
+  });
+
+  /* =====================================================================
+     Helpers
+     ===================================================================== */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ic = (d, size, sw) => '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>';
+  const slot = (name) => root.querySelector('[data-slot="' + name + '"]');
+  const domainLabel = (t) => (/^all$/i.test(t.domain) ? 'All domains' : t.domain);
+  const typeIcon = (t) => (t.type === 'pbi' ? ICON.chart : ICON.site);
+  const stChip = (t) => '<span class="ch-st ch-st-' + t.status + '">' + ST[t.status] + '</span>';
+  const isRegional = (t) => t.access.length > 1 && t.access.every((a) => REGIONS.indexOf(a.r) !== -1);
+  const count = (fn) => TOOLS.filter(fn).length;
+  const motion = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function summary(t) {
+    if (t.note) return NOTE_SUMMARY[t.note.k];
+    if (isRegional(t)) return t.access.length + ' regional MyIAM groups';
+    return t.access.length === 1 ? '1 MyIAM group' : t.access.length + ' MyIAM groups';
+  }
+
+  function scrollToEl(el) {
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'start' });
+  }
+  function scrollToId(id) { scrollToEl(id === 'top' ? root : document.getElementById(id)); }
+
+  // Re-renders replace markup, so put keyboard focus back on the matching control afterwards.
+  function keepFocus(fn) {
+    const a = document.activeElement;
+    let sel = null;
+    if (a && root.contains(a) && a.getAttribute('data-act')) {
+      sel = '[data-act="' + a.getAttribute('data-act') + '"]';
+      ['data-id', 'data-val', 'data-r'].forEach((k) => { if (a.hasAttribute(k)) sel += '[' + k + '="' + a.getAttribute(k) + '"]'; });
+    }
+    fn();
+    if (sel) {
+      const n = root.querySelector(sel);
+      if (n && n !== document.activeElement) { try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); } }
+    }
+  }
+
+  function copyText(text) {
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) { /* nothing else to try */ }
+      document.body.removeChild(ta);
+    };
+    try {
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).catch(fallback); return; }
+    } catch (e) { /* use the fallback */ }
+    fallback();
+  }
+  function flashCopied(btn) {
+    if (!btn.hasAttribute('data-orig')) btn.setAttribute('data-orig', btn.innerHTML);
+    const svgEl = btn.querySelector('svg');
+    const size = svgEl ? svgEl.getAttribute('width') : 14;
+    btn.innerHTML = ic(ICON.check, size, 2.4) + '<span>' + esc(btn.getAttribute('data-done') || 'Copied') + '</span>';
+    btn.classList.add('done');
+    clearTimeout(btn.chTimer);
+    btn.chTimer = setTimeout(() => { btn.innerHTML = btn.getAttribute('data-orig'); btn.classList.remove('done'); }, 1800);
+  }
+
+  /* =====================================================================
+     State (pins persist in this browser)
+     ===================================================================== */
+  const STORE_KEY = 'cibhub.pins.v1';
+  const state = { q: '', cat: 'all', status: 'all', type: 'all', view: 'cards', openId: null, pins: [], page: 'home', toolId: null, region: 'AMER' };
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(STORE_KEY) || '[]');
+    if (Array.isArray(saved)) state.pins = saved.filter((id) => byId[id]);
+  } catch (e) { /* storage unavailable */ }
+  const savePins = () => { try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state.pins)); } catch (e) { /* ignore */ } };
+  const isPinned = (id) => state.pins.indexOf(id) !== -1;
+
+  function filtered() {
+    const q = state.q.trim().toLowerCase();
+    return TOOLS.filter((t) =>
+      (state.cat === 'all' || t.cat === state.cat) &&
+      (state.status === 'all' || t.status === state.status) &&
+      (state.type === 'all' || t.type === state.type) &&
+      (!q || t.hay.indexOf(q) !== -1));
+  }
+  const anyFilter = () => !!state.q.trim() || state.cat !== 'all' || state.status !== 'all' || state.type !== 'all';
+
+  /* =====================================================================
+     Home rendering
+     ===================================================================== */
+  function renderTiles() {
+    slot('tiles').innerHTML = CATS.map((c) => {
+      const all = TOOLS.filter((t) => t.cat === c.id);
+      const n = (k) => all.filter((t) => t.status === k).length;
+      const line = ['prod', 'uat', 'dev'].filter((k) => n(k) > 0).map((k) => n(k) + ' ' + ST[k]).join(' · ');
+      const on = state.cat === c.id;
+      return '<button type="button" class="ch-tile' + (on ? ' on' : '') + '" data-act="cat" data-id="' + c.id + '" aria-pressed="' + on + '">' +
+        '<span class="ch-tile-top"><span class="ch-tile-ic">' + ic(c.icon, 21) + '</span><span class="ch-tile-n">' + all.length + '</span></span>' +
+        '<span class="ch-tile-name">' + esc(c.name) + '</span>' +
+        '<span class="ch-tile-sub">' + esc(c.sub) + '</span>' +
+        '<span class="ch-tile-line">' + line + '</span></button>';
+    }).join('');
+  }
+
+  function setOn(btn, on) { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+
+  function renderToolbar() {
+    root.querySelectorAll('[data-act="status"]').forEach((b) => setOn(b, b.getAttribute('data-val') === state.status));
+    root.querySelectorAll('[data-act="type"]').forEach((b) => setOn(b, b.getAttribute('data-val') === state.type));
+    root.querySelectorAll('[data-act="view"]').forEach((b) => setOn(b, b.getAttribute('data-val') === state.view));
+    const cat = catById[state.cat];
+    let html = '';
+    if (cat) html += '<button type="button" class="ch-fchip" data-act="clear-cat" aria-label="Remove category filter ' + esc(cat.name) + '">' + esc(cat.name) + ic(ICON.x, 14, 2.4) + '</button>';
+    if (anyFilter()) html += '<button type="button" class="ch-linkbtn" data-act="clear-all">Clear all</button>';
+    slot('active').innerHTML = html;
+  }
+
+  function renderPins() {
+    const list = state.pins.map((id) => byId[id]).filter(Boolean);
+    slot('pins').innerHTML = list.length
+      ? '<span class="ch-pins">' + list.map((t) => (t.url
+        ? '<a class="ch-pchip" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">' + esc(t.short) + ic(ICON.ext, 12, 2.6) + '</a>'
+        : '<button type="button" class="ch-pchip" data-act="toolpage" data-id="' + t.id + '">' + esc(t.short) + '</button>')).join('') + '</span>'
+      : '<span class="ch-hint">Star any tool and it stays here, one click away.</span>';
+  }
+
+  function pinBtn(t) {
+    const on = isPinned(t.id);
+    return '<button type="button" class="ch-pin' + (on ? ' on' : '') + '" data-act="pin" data-id="' + t.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Unpin ' : 'Pin ') + esc(t.short) + '">' + ic(ICON.star, 18, 1.8) + '</button>';
+  }
+
+  function accessList(t) {
+    let out = '';
+    if (t.access.length) {
+      out += '<ul class="ch-glist">' + t.access.map((a) =>
+        '<li class="ch-grp"><div class="ch-grp-text">' + (a.r ? '<span class="ch-rtag">' + esc(a.r) + '</span>' : '') + '<code>' + esc(a.g) + '</code></div>' +
+        '<button type="button" class="ch-copy" data-act="copy" data-text="' + esc(a.g) + '">' + ic(ICON.copy, 14, 2) + '<span>Copy</span></button></li>').join('') +
+        '</ul><p class="ch-small muted">Copy a group name, then request it in MyIAM.</p>';
+    }
+    if (t.note) out += '<div class="ch-note">' + ic(ICON.info, 18, 1.9) + '<span>' + esc(t.note.text) + '</span></div>';
+    return out;
+  }
+
+  function cardHtml(t) {
+    if (state.openId === t.id) return openCardHtml(t);
+    const name = t.url
+      ? '<a class="ch-tlink" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">' + esc(t.name) + ic(ICON.ext, 13, 2.4) + '</a>'
+      : '<span>' + esc(t.name) + '</span>';
+    return '<article class="ch-card" id="ch-tool-' + t.id + '">' +
+      '<div class="ch-card-top"><span class="ch-tic">' + ic(typeIcon(t), 21) + '</span><div class="ch-card-flags">' + stChip(t) + pinBtn(t) + '</div></div>' +
+      '<div class="ch-card-body"><h4 class="ch-h4">' + name + '</h4><p class="ch-meta">' + TYPE[t.type] + ' · ' + esc(domainLabel(t)) + '</p></div>' +
+      '<div class="ch-card-foot"><span class="ch-acc">' + ic(ICON.key, 15, 1.9) + '<span>' + esc(summary(t)) + '</span></span>' +
+      '<button type="button" class="ch-dbtn" data-act="toggle" data-id="' + t.id + '" aria-expanded="false">Details' + ic(ICON.chevron, 16, 2) + '</button></div>' +
+      '</article>';
+  }
+
+  function openCardHtml(t) {
+    const si = ORDER.indexOf(t.status);
+    const steps = ORDER.map((k, i) => '<li class="ch-step ' + (i < si ? 'done' : i === si ? 'cur' : 'todo') + '"><span class="bar"></span><span>' + ST[k] + '</span></li>').join('');
+    return '<article class="ch-card open" id="ch-tool-' + t.id + '">' +
+      '<div class="ch-x-head"><div class="ch-x-id"><span class="ch-x-ic">' + ic(typeIcon(t), 26, 1.7) + '</span>' +
+      '<div class="ch-x-titles"><div class="ch-chips">' + stChip(t) + '<span class="ch-chip">' + TYPE[t.type] + '</span><span class="ch-chip">' + esc(t.catName) + '</span></div>' +
+      '<h4 class="ch-x-name">' + esc(t.name) + '</h4></div></div>' +
+      '<div class="ch-x-actions">' +
+      (t.url ? '<a class="ch-btn ch-btn-p" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Open tool' + ic(ICON.ext, 16, 2.2) + '</a>' : '') +
+      '<button type="button" class="ch-btn ch-btn-g" data-act="toolpage" data-id="' + t.id + '">Tool page</button>' +
+      '<button type="button" class="ch-ibtn-l" data-act="toggle" data-id="' + t.id + '" aria-label="Close details" aria-expanded="true">' + ic(ICON.x, 18, 2) + '</button>' +
+      '</div></div>' +
+      '<div class="ch-panels">' +
+      '<div class="ch-panel"><p class="ch-plabel">Overview</p><dl class="ch-dl">' +
+      '<dt>Domain</dt><dd>' + esc(domainLabel(t)) + '</dd><dt>BAU team</dt><dd>' + esc(t.team) + '</dd>' +
+      '<dt>Type</dt><dd>' + TYPE[t.type] + '</dd><dt>Category</dt><dd>' + esc(t.catName) + '</dd>' +
+      '<dt>Description</dt><dd class="soon">Coming soon</dd></dl></div>' +
+      '<div class="ch-panel"><p class="ch-plabel">Lifecycle</p><ol class="ch-steps">' + steps + '</ol><p class="ch-small">' + LIFE[t.status] + '</p>' +
+      (t.url ? '<p class="ch-host"><span>Hosted on</span><span class="v">' + esc(t.host) + '</span></p>' : '<p class="ch-host"><span>No link yet.</span></p>') + '</div>' +
+      '<div class="ch-panel"><p class="ch-plabel">Access right management · MyIAM</p>' + accessList(t) + '</div>' +
+      '</div></article>';
+  }
+
+  function groupsHtml(rows) {
+    return '<div class="ch-groups">' + CATS.map((c) => {
+      const tools = rows.filter((t) => t.cat === c.id);
+      if (!tools.length) return '';
+      return '<div class="ch-group"><div class="ch-group-head">' +
+        '<span class="ch-group-ic">' + ic(c.icon, 19) + '</span>' +
+        '<h3 class="ch-h3">' + esc(c.name) + '</h3>' +
+        '<span class="ch-group-count">' + tools.length + (tools.length === 1 ? ' tool' : ' tools') + '</span>' +
+        '<span class="ch-group-sub">' + esc(c.sub) + '</span></div>' +
+        '<div class="ch-cards">' + tools.map(cardHtml).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function tableHtml(rows) {
+    return '<div class="ch-tablebox"><table class="ch-t"><thead><tr>' +
+      '<th scope="col" style="width:26%">Tool</th><th scope="col" style="width:13%">Category</th><th scope="col" style="width:13%">Type</th>' +
+      '<th scope="col" style="width:9%">Status</th><th scope="col" style="width:32%">MyIAM access</th><th scope="col" style="width:7%">Open</th>' +
+      '</tr></thead><tbody>' + rows.map((t) => {
+      const name = t.url ? '<a class="ch-tlink" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">' + esc(t.name) + '</a>' : '<span class="nm">' + esc(t.name) + '</span>';
+      let acc = t.access.map((a) => '<span class="ch-t-g">' + (a.r ? '<span class="ch-rtag">' + esc(a.r) + '</span>' : '') + '<span>' + esc(a.g) + '</span></span>').join('');
+      if (t.note) acc += '<span class="ch-t-note">' + esc(t.note.text) + '</span>';
+      return '<tr><th scope="row"><div class="ch-t-name">' + name + '<span class="ch-meta">' + esc(domainLabel(t)) + ' · ' + esc(t.team) + '</span></div></th>' +
+        '<td><div>' + esc(t.catName) + '</div></td>' +
+        '<td><div><span class="ch-chip">' + TYPE[t.type] + '</span></div></td>' +
+        '<td><div>' + stChip(t) + '</div></td>' +
+        '<td><div class="ch-t-acc">' + acc + '</div></td>' +
+        '<td><div>' + (t.url ? '<a class="ch-ibtn-l" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open ' + esc(t.name) + '">' + ic(ICON.ext, 17, 2.2) + '</a>' : '<span class="ch-meta">No link yet</span>') + '</div></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+
+  function renderDirectory() {
+    const rows = filtered();
+    slot('count').textContent = rows.length === TOOLS.length ? 'Showing all ' + TOOLS.length + ' tools' : 'Showing ' + rows.length + ' of ' + TOOLS.length + ' tools';
+    let html;
+    if (!rows.length) {
+      html = '<div class="ch-empty"><p class="ch-empty-title">No tools match these filters</p><p class="ch-empty-text">Try a tool name, a domain such as AML or KYC, or part of a MyIAM group name.</p><button type="button" class="ch-btn ch-btn-g" data-act="clear-all">Clear search and filters</button></div>';
+    } else if (state.view === 'list') {
+      html = tableHtml(rows);
+    } else {
+      html = groupsHtml(rows);
+    }
+    slot('dir').innerHTML = html;
+  }
+
+  function syncInputs() { root.querySelectorAll('.ch-q').forEach((i) => { if (i.value !== state.q) i.value = state.q; }); }
+  function update() { renderTiles(); renderToolbar(); renderDirectory(); }
+  function renderAll() { syncInputs(); renderTiles(); renderToolbar(); renderPins(); renderDirectory(); }
+  function setFilters(o) {
+    Object.assign(state, { q: '', cat: 'all', status: 'all', type: 'all', openId: null }, o);
+    syncInputs();
+    update();
+  }
+
+  /* =====================================================================
+     Tool page
+     ===================================================================== */
+  function locationOf(t) {
+    if (!t.url) return null;
+    let segs;
+    try { segs = new URL(t.url).pathname.split('/').filter(Boolean).map((s) => decodeURIComponent(s)); } catch (e) { return null; }
+    if (t.type === 'pbi') {
+      const i = segs.indexOf('PROJECTS');
+      const folder = i === -1 ? [] : segs.slice(i + 1, -1);
+      return folder.length ? { label: 'Report folder', value: folder.join(' / ') } : null;
+    }
+    const stop = segs.findIndex((s) => /^(SitePages|Lists)$/i.test(s) || /\.aspx$/i.test(s));
+    const site = stop === -1 ? segs : segs.slice(0, stop);
+    return site.length ? { label: 'Site', value: site.join(' / ') } : null;
+  }
+
+  function relatedTools(t) {
+    const strong = TOOLS.filter((o) => o.id !== t.id)
+      .map((o) => ({ o: o, s: o.words.filter((w) => t.words.indexOf(w) !== -1).length }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => (b.s - a.s) || ((b.o.cat === t.cat) - (a.o.cat === t.cat)) || (a.o.index - b.o.index))
+      .slice(0, 3)
+      .map((x) => x.o);
+    if (strong.length >= 2) return strong;
+    const fill = TOOLS.filter((o) => o.id !== t.id && o.cat === t.cat && strong.indexOf(o) === -1).slice(0, 3 - strong.length);
+    return strong.concat(fill);
+  }
+
+  function grpBox(label, g, compact) {
+    return '<div class="ch-grpbox' + (compact ? ' compact' : '') + '"><div class="ch-grpbox-text"><span class="ch-grpbox-label">' + esc(label) + '</span><code>' + esc(g) + '</code></div>' +
+      '<button type="button" class="ch-btn-mint" data-act="copy" data-text="' + esc(g) + '">' + ic(ICON.copy, 18, 2) + '<span>Copy</span></button></div>';
+  }
+
+  function toolHeroHtml(t) {
+    const si = ORDER.indexOf(t.status);
+    const pinned = isPinned(t.id);
+    const stage = { dev: 'Development', uat: 'User acceptance testing', prod: 'Production' };
+    const now = { dev: 'Now in development', uat: 'Now in user acceptance testing', prod: 'Live in production' };
+    const life = ORDER.map((k, i) => {
+      const cls = i < si ? 'done' : i === si ? 'cur' : 'todo';
+      const node = cls === 'done' ? '<span class="ch-node done">' + ic(ICON.check, 14, 3) + '</span>'
+        : cls === 'cur' ? '<span class="ch-node cur"><span class="ch-live"></span></span>' : '<span class="ch-node todo"></span>';
+      const line = i < ORDER.length - 1 ? '<span class="ch-link-line' + (i < si ? '' : ' todo') + '"></span>' : '';
+      return '<li><div class="ch-life-track">' + node + line + '</div><div><span class="ch-life-k' + (cls === 'cur' ? ' cur' : '') + '">' + ST[k] + '</span>' +
+        '<span class="ch-life-v' + (cls === 'cur' ? ' cur' : '') + '">' + (cls === 'cur' ? now[k] : stage[k]) + '</span></div></li>';
+    }).join('');
+    const actions = (t.url
+      ? '<a class="ch-btn-mint" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">' + (t.type === 'pbi' ? 'Open in Power BI' : 'Open tool') + ic(ICON.ext, 18, 2.2) + '</a>' +
+        '<button type="button" class="ch-btn-o" data-act="copy" data-text="' + esc(t.url) + '" data-done="Link copied">' + ic(ICON.link, 18, 2) + '<span>Copy link</span></button>'
+      : '<span class="ch-btn-o is-static">No link yet</span>') +
+      '<button type="button" class="ch-btn-o' + (pinned ? ' on' : '') + '" data-act="pin" data-id="' + t.id + '" aria-pressed="' + pinned + '">' + ic(ICON.star, 18, 1.8) + '<span>' + (pinned ? 'Pinned' : 'Pin') + '</span></button>';
+    return '<nav aria-label="Breadcrumb"><ol class="ch-crumbs">' +
+      '<li><a class="ch-crumb" href="#cibhub" data-act="home">Home</a></li><li aria-hidden="true">/</li>' +
+      '<li><a class="ch-crumb" href="#ch-directory" data-act="nav" data-target="ch-directory">Directory</a></li><li aria-hidden="true">/</li>' +
+      '<li><a class="ch-crumb" href="#ch-directory" data-act="crumb-cat" data-id="' + t.cat + '">' + esc(t.catName) + '</a></li><li aria-hidden="true">/</li>' +
+      '<li class="ch-crumb-cur" aria-current="page">' + esc(t.name) + '</li></ol></nav>' +
+      '<div class="ch-th-row"><div class="ch-th-main"><span class="ch-th-ic">' + ic(typeIcon(t), 36, 1.6) + '</span>' +
+      '<div class="ch-th-text"><div class="ch-chips">' + stChip(t) + '<span class="ch-chip-dk">' + TYPE[t.type] + '</span><span class="ch-chip-dk">' + esc(t.catName) + '</span><span class="ch-chip-dk">' + esc(summary(t)) + '</span></div>' +
+      '<h1 class="ch-th-h1">' + esc(t.name) + '</h1><p class="ch-th-sub">' + esc(SUBTITLES[t.id] || catById[t.cat].sub) + '</p></div></div>' +
+      '<div class="ch-th-actions">' + actions + '</div></div>' +
+      '<ol class="ch-life" aria-label="Lifecycle">' + life + '</ol>';
+  }
+
+  function toolMainHtml(t) {
+    let intro;
+    let body;
+    if (isRegional(t)) {
+      const cur = t.access.find((a) => a.r === state.region) || t.access[0];
+      intro = 'This tool has one MyIAM group per region. Pick yours to see the group to request.';
+      body = '<div class="ch-segs start" role="group" aria-label="Region">' + t.access.map((a) =>
+        '<button type="button" class="ch-seg strong' + (a.r === cur.r ? ' on' : '') + '" data-act="region" data-r="' + esc(a.r) + '" aria-pressed="' + (a.r === cur.r) + '">' + esc(a.r) + '</button>').join('') + '</div>' +
+        grpBox('MyIAM group · ' + cur.r, cur.g, false);
+    } else if (t.access.length) {
+      intro = t.access.length === 1 ? 'Request this MyIAM group to get access.' : 'Access is managed through these MyIAM groups.';
+      body = '<div class="ch-grpstack">' + t.access.map((a) => grpBox(a.r ? 'MyIAM group · ' + a.r : 'MyIAM group', a.g, t.access.length > 1)).join('') + '</div>';
+    } else {
+      intro = NOTE_INTRO[t.note.k];
+      body = '<div class="ch-note">' + ic(ICON.info, 18, 1.9) + '<span>' + esc(t.note.text) + '</span></div>';
+    }
+    const howto = t.access.length ? '<ol class="ch-howto">' +
+      '<li><span class="ch-num">1</span><div><strong>Copy the group</strong><span class="d">' + (isRegional(t) ? 'Pick your region above and copy its group name.' : 'Copy the group name above.') + '</span></div></li>' +
+      '<li><span class="ch-num">2</span><div><strong>Request it in MyIAM</strong><span class="d">Submit an access request for that group.</span></div></li>' +
+      '<li><span class="ch-num">3</span><div><strong>Open the tool</strong><span class="d">Once the request is approved, open it from this page.</span></div></li></ol>' : '';
+    const loc = locationOf(t);
+    const rel = relatedTools(t);
+    return '<div class="ch-tcol">' +
+      '<section class="ch-box" aria-labelledby="ch-h-access"><div class="ch-box-head"><div class="ch-box-id"><span class="ch-box-ic">' + ic(ICON.key, 22) + '</span>' +
+      '<div class="ch-box-titles"><h2 class="ch-box-title" id="ch-h-access">Get access</h2><p class="ch-box-text">' + esc(intro) + '</p></div></div>' +
+      '<span class="ch-tag-gray">Access right management · MyIAM</span></div>' + body + howto + '</section>' +
+      '<section class="ch-box mid" aria-labelledby="ch-h-about"><h2 class="ch-box-title md" id="ch-h-about">About this ' + (t.type === 'pbi' ? 'report' : 'tool') + '</h2>' +
+      '<div class="ch-soon">' + ic(ICON.doc, 22) + '<div><strong>Description coming soon</strong><span class="d">[Short description: what it shows, who uses it, and where its data comes from]</span></div></div></section>' +
+      '<section class="ch-box mid" aria-labelledby="ch-h-planned"><div class="ch-box-head center"><h2 class="ch-box-title md" id="ch-h-planned">Coming to every tool page</h2><span class="ch-ptag">Planned</span></div>' +
+      '<div class="ch-minis">' +
+      '<div class="ch-mini">' + ic(ICON.refresh, 22) + '<strong>Data freshness</strong><span class="d">When the data last refreshed, and when the next refresh runs.</span></div>' +
+      '<div class="ch-mini">' + ic(ICON.megaphone, 22) + '<strong>Release notes</strong><span class="d">What changed in each version, and when it reached Prod.</span></div>' +
+      '<div class="ch-mini">' + ic(ICON.book, 22) + '<strong>Guides &amp; FAQ</strong><span class="d">How to use it, with short walkthroughs.</span></div>' +
+      '<div class="ch-mini">' + ic(ICON.activity, 22) + '<strong>Usage</strong><span class="d">Which teams open it, and how often.</span></div>' +
+      '</div></section></div>' +
+      '<aside class="ch-tside">' +
+      '<section class="ch-box sm" aria-labelledby="ch-h-details"><h2 class="ch-box-title sm" id="ch-h-details">Details</h2><dl class="ch-dlist">' +
+      '<div><dt>Domain</dt><dd>' + esc(domainLabel(t)) + '</dd></div>' +
+      '<div><dt>BAU team</dt><dd>' + esc(t.team) + '</dd></div>' +
+      '<div><dt>Type</dt><dd>' + TYPE[t.type] + '</dd></div>' +
+      '<div><dt>Category</dt><dd>' + esc(t.catName) + '</dd></div>' +
+      '<div><dt>Status</dt><dd>' + stChip(t) + '</dd></div>' +
+      (t.host ? '<div class="stack"><dt>Hosted on</dt><dd>' + esc(t.host) + '</dd></div>' : '') +
+      (loc ? '<div class="stack"><dt>' + loc.label + '</dt><dd>' + esc(loc.value) + '</dd></div>' : '') +
+      '</dl></section>' +
+      (rel.length ? '<section class="ch-box sm" aria-labelledby="ch-h-related"><h2 class="ch-box-title sm" id="ch-h-related">Related tools</h2>' + rel.map((o) =>
+        '<button type="button" class="ch-rel" data-act="toolpage" data-id="' + o.id + '"><span class="ch-tic">' + ic(typeIcon(o), 20) + '</span>' +
+        '<span class="ch-rel-text"><strong>' + esc(o.short) + '</strong><span class="ch-rel-meta"><span>' + TYPE[o.type] + '</span>' + stChip(o) + '</span></span></button>').join('') + '</section>' : '') +
+      '<section class="ch-box sm dark ch-dk" id="ch-support-tool" aria-labelledby="ch-h-help"><h2 class="ch-box-title sm" id="ch-h-help">Questions?</h2>' +
+      '<p class="ch-box-text">For any questions or access requests, please contact the CTB Data &amp; Tool team.</p>' +
+      '<span class="ch-mailbox dk">' + ic(ICON.mail, 16) + '[CTB Data &amp; Tool mailbox]</span></section>' +
+      '</aside>';
+  }
+
+  function renderTool() {
+    const t = byId[state.toolId];
+    if (!t) return;
+    slot('tool-hero').innerHTML = toolHeroHtml(t);
+    slot('tool-main').innerHTML = toolMainHtml(t);
+  }
+
+  function applyPage() {
+    const tool = state.page === 'tool';
+    root.classList.toggle('ch-is-tool', tool);
+    root.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.getAttribute('data-view') !== state.page; });
+    root.querySelectorAll('.ch-nav').forEach((a) => {
+      const on = a.getAttribute('data-target') === (tool ? 'ch-directory' : 'top');
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (tool) renderTool();
+  }
+
+  function openToolPage(id) {
+    const t = byId[id];
+    if (!t) return;
+    state.page = 'tool';
+    state.toolId = id;
+    if (isRegional(t) && !t.access.some((a) => a.r === state.region)) state.region = t.access[0].r;
+    applyPage();
+    scrollToId('top');
+  }
+
+  function goHome(target) {
+    if (state.page !== 'home') { state.page = 'home'; applyPage(); renderAll(); }
+    scrollToId(target || 'top');
+  }
+
+  function navTo(target) {
+    if (target === 'ch-support' && state.page === 'tool') { scrollToId('ch-support-tool'); return; }
+    goHome(target);
+  }
+
+  function togglePin(id) {
+    state.pins = isPinned(id) ? state.pins.filter((p) => p !== id) : state.pins.concat([id]);
+    savePins();
+    renderPins();
+    if (state.page === 'tool') renderTool(); else renderDirectory();
+  }
+
+  /* =====================================================================
+     Events
+     ===================================================================== */
+  root.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || !root.contains(el)) return;
+    const act = el.getAttribute('data-act');
+    const id = el.getAttribute('data-id');
+    const href = el.getAttribute('href');
+    if (el.tagName === 'A' && href && href.charAt(0) === '#') e.preventDefault();
+    switch (act) {
+      case 'nav': navTo(el.getAttribute('data-target')); break;
+      case 'home': goHome('top'); break;
+      case 'top': scrollToId('top'); break;
+      case 'crumb-cat':
+        Object.assign(state, { q: '', status: 'all', type: 'all', cat: id, openId: null });
+        if (state.page !== 'home') { state.page = 'home'; applyPage(); }
+        renderAll();
+        scrollToId('ch-directory');
+        break;
+      case 'quick': setFilters({ q: el.getAttribute('data-q') }); scrollToId('ch-directory'); break;
+      case 'legend': setFilters({ status: el.getAttribute('data-status') || 'all', type: el.getAttribute('data-type') || 'all' }); scrollToId('ch-directory'); break;
+      case 'cat': keepFocus(() => { state.cat = state.cat === id ? 'all' : id; state.openId = null; update(); }); break;
+      case 'status':
+      case 'type': keepFocus(() => { state[act] = el.getAttribute('data-val'); state.openId = null; update(); }); break;
+      case 'view': keepFocus(() => { state.view = el.getAttribute('data-val'); update(); }); break;
+      case 'clear-cat': state.cat = 'all'; state.openId = null; update(); break;
+      case 'clear-all': setFilters({}); break;
+      case 'toggle': {
+        keepFocus(() => { state.openId = state.openId === id ? null : id; renderDirectory(); });
+        const card = document.getElementById('ch-tool-' + id);
+        if (state.openId && card) card.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'nearest' });
+        break;
+      }
+      case 'pin': keepFocus(() => togglePin(id)); break;
+      case 'copy': copyText(el.getAttribute('data-text') || ''); flashCopied(el); break;
+      case 'lane': {
+        setFilters({ view: 'cards', openId: id });
+        scrollToEl(document.getElementById('ch-tool-' + id));
+        break;
+      }
+      case 'toolpage': openToolPage(id); break;
+      case 'region': keepFocus(() => { state.region = el.getAttribute('data-r'); renderTool(); }); break;
+      default: break;
+    }
+  });
+
+  root.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t.classList || !t.classList.contains('ch-q')) return;
+    state.q = t.value;
+    state.openId = null;
+    root.querySelectorAll('.ch-q').forEach((i) => { if (i !== t) i.value = t.value; });
+    renderToolbar();
+    renderDirectory();
+  });
+
+  // Enter must not submit the surrounding page form (SharePoint pages are one big form).
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ch-q')) {
+      e.preventDefault();
+      if (e.target.id === 'ch-hub-search') scrollToId('ch-directory');
+    }
+  });
+
+  // Ctrl+K / Cmd+K jumps to search (but never steals the shortcut from another editor on the page).
+  document.addEventListener('keydown', (e) => {
+    const tgt = e.target;
+    const editingElsewhere = tgt && !root.contains(tgt) && (tgt.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tgt.tagName || ''));
+    if (editingElsewhere) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K') && state.page === 'home') {
+      const box = document.getElementById('ch-hub-search');
+      if (!box) return;
+      e.preventDefault();
+      box.focus();
+      box.select();
+      box.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'center' });
+    }
+  });
+
+  /* =====================================================================
+     Start
+     ===================================================================== */
+  (function init() {
+    slot('quick').innerHTML = ['Power BI', 'SharePoint', 'AML', 'KYC', 'RCSA', 'HI', 'CIT', 'SAR', 'Sanctions']
+      .map((q) => '<button type="button" class="ch-qchip" data-act="quick" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('');
+
+    const total = TOOLS.length;
+    const n = {
+      prod: count((t) => t.status === 'prod'), uat: count((t) => t.status === 'uat'), dev: count((t) => t.status === 'dev'),
+      pbi: count((t) => t.type === 'pbi'), sp: count((t) => t.type === 'sp')
+    };
+    slot('n-total').textContent = total;
+    slot('n-cats').textContent = CATS.length;
+    ['prod', 'uat', 'dev'].forEach((k) => {
+      slot('n-' + k).textContent = n[k];
+      slot('lane-n-' + k).textContent = n[k];
+      const bar = slot('bar-' + k);
+      bar.style.flex = n[k] + ' 1 0';
+      if (!n[k]) bar.style.display = 'none';
+    });
+    ['pbi', 'sp'].forEach((k) => {
+      slot('n-' + k).textContent = n[k];
+      slot('w-' + k).style.width = Math.round((n[k] / total) * 100) + '%';
+    });
+    document.getElementById('ch-hub-search').setAttribute('placeholder', 'Search ' + total + ' tools and reports, or a MyIAM group');
+
+    const lane = (k) => TOOLS.filter((t) => t.status === k)
+      .map((t) => '<button type="button" class="ch-lchip" data-act="lane" data-id="' + t.id + '"><span>' + esc(t.short) + '</span><small>' + esc(t.catTag) + '</small></button>').join('');
+    slot('lane-dev').innerHTML = lane('dev');
+    slot('lane-uat').innerHTML = lane('uat');
+    const prodCounts = CATS.map((c) => ({ c: c, n: count((t) => t.cat === c.id && t.status === 'prod') })).filter((x) => x.n > 0);
+    const max = Math.max.apply(null, prodCounts.map((x) => x.n).concat([1]));
+    slot('prod-bars').innerHTML = prodCounts.map((x) =>
+      '<div class="ch-bar-row"><div class="ch-bar-top"><span>' + esc(x.c.name) + '</span><span class="n">' + x.n + '</span></div>' +
+      '<div class="ch-bar-track"><div class="ch-bar-fill" style="width:' + Math.round((x.n / max) * 100) + '%"></div></div></div>').join('');
+
+    renderAll();
+    applyPage();
+  })();
+})();
+</script>
+</body>
+</html>

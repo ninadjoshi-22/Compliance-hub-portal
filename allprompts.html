@@ -1,0 +1,723 @@
+<!--
+  CPL CIB - Prompt Library (web part version)
+  Live view of the SharePoint list "CPL_Prompt_Library" through the SharePoint REST API.
+  Everything (HTML, CSS, JavaScript) is in this one file. It is a page snippet: it has no
+  html/head/body tags because SharePoint places it inside a page.
+
+  Setup:
+    1. Site Contents > Site Assets > Upload: this file.
+    2. Open a classic site page (wiki page or web part page) on the same site > Edit >
+       Insert > Web Part > Media and Content > Content Editor > Add.
+    3. Web part menu > Edit Web Part > Content Link: [site]/SiteAssets/PromptLibrary.html,
+       e.g. /teams/CIBComplianceProjectReporting/SiteAssets/PromptLibrary.html
+       Appearance > Chrome Type: None > OK, then Save the page.
+  It reads the list on the site that the page belongs to. Settings: CONFIG in the last script block.
+-->
+<style>
+/* Every rule is scoped to #cpl-app so the SharePoint page around the web part is not restyled. */
+#cpl-app{--green:#00865f;--green2:#00a878;--ink:#17212b;--muted:#667085;--line:#e6e9ed;--bg:#f6f8f9;--card:#fff;--logo-h:36px;font:14px/1.45 "Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);text-align:left}
+#cpl-app *{box-sizing:border-box}
+#cpl-app [hidden]{display:none!important}
+#cpl-app h1,#cpl-app h2,#cpl-app h3{font-family:inherit;font-weight:700;line-height:1.25;color:inherit;letter-spacing:normal}
+#cpl-app button,#cpl-app input{font:inherit;color:inherit;margin:0;min-width:0}
+#cpl-app header{background:#fff;border-bottom:1px solid var(--line)}
+#cpl-app .top{max-width:1180px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:16px}
+#cpl-app .brand{font-size:20px;font-weight:700;min-width:0}
+#cpl-app .dot{width:12px;height:12px;border-radius:50%;background:var(--green);flex:none}
+/* Header logos: same height (--logo-h), width follows each image's own proportions */
+#cpl-app .logo{display:block;flex:0 1 auto;min-width:0;width:auto;height:auto;max-height:var(--logo-h);max-width:200px;object-fit:contain}
+#cpl-app .logo-right{margin-left:auto}
+#cpl-app .sep{flex:none;width:1px;height:calc(var(--logo-h) - 6px);background:#d0d5dd}
+/* Banner: layout, dot texture, live stats and illustration. The colours come from the look below (CONFIG.banner). */
+#cpl-app .hero{position:relative;overflow:hidden;color:#fff;background-color:#0b3d4a}
+#cpl-app .hero::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1.3px);background-size:18px 18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%)}
+#cpl-app .hero-in{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;max-width:1180px;margin:auto;padding:30px 24px}
+#cpl-app .hero-text{min-width:0}
+#cpl-app .hero h1{font-size:34px;margin:0 0 6px;letter-spacing:-.01em}
+#cpl-app .hero p{max-width:720px;margin:0;font-size:15px;opacity:.9}
+#cpl-app .hero-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#cpl-app .hero-stats:empty{display:none}
+#cpl-app .stat{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);font-size:12.5px;font-weight:600;white-space:nowrap}
+#cpl-app .hero-art{flex:none;width:260px;height:auto;margin:-14px -6px -16px 0}
+#cpl-app .hero-art .a-cardb{fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.22)}
+#cpl-app .hero-art .a-cardf{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.36)}
+#cpl-app .hero-art .a-bar{fill:rgba(255,255,255,.45)}
+#cpl-app .hero-art .a-bar2{fill:rgba(255,255,255,.24)}
+#cpl-app .hero-art .a-tag{fill:#5eead4}
+#cpl-app .hero-art .a-tag2{fill:rgba(255,255,255,.34)}
+#cpl-app .hero-art .a-pill{fill:#fff}
+#cpl-app .hero-art .a-spark{fill:#a7f3d0}
+#cpl-app .hero-art .tw{animation:cpl-twinkle 3.2s ease-in-out infinite}
+#cpl-app .hero-art .tw2{animation:cpl-twinkle 3.2s ease-in-out 1.6s infinite}
+@keyframes cpl-twinkle{0%,100%{opacity:1}50%{opacity:.35}}
+/* Look 'aurora' (default): deep teal with soft emerald and cyan light */
+#cpl-app .hero.aurora{background-image:radial-gradient(560px 280px at 82% 15%,rgba(0,168,120,.55),transparent 62%),radial-gradient(520px 260px at 55% 130%,rgba(56,189,248,.28),transparent 62%),radial-gradient(420px 240px at 0% -20%,rgba(16,185,129,.30),transparent 60%),linear-gradient(120deg,#05232b 0%,#0a3a46 48%,#0c4b46 100%)}
+/* Look 'light': white and mint, dark text */
+#cpl-app .hero.light{color:var(--ink);background-color:#f1faf6;background-image:radial-gradient(520px 260px at 85% 0%,rgba(0,168,120,.18),transparent 62%),radial-gradient(460px 240px at 30% 140%,rgba(56,189,248,.14),transparent 60%),linear-gradient(180deg,#f5fcf9,#ecf7f2);border-bottom:1px solid var(--line)}
+#cpl-app .hero.light::before{background-image:radial-gradient(rgba(0,111,84,.13) 1px,transparent 1.3px)}
+#cpl-app .hero.light p{color:#475467;opacity:1}
+#cpl-app .hero.light .stat{background:#fff;border-color:#cfe8de;color:#006f54}
+#cpl-app .hero.light .a-cardb{fill:#fff;stroke:#cfe8de}
+#cpl-app .hero.light .a-cardf{fill:#fff;stroke:#9fd4c0}
+#cpl-app .hero.light .a-bar{fill:#cfe3dc}
+#cpl-app .hero.light .a-bar2{fill:#e4efeb}
+#cpl-app .hero.light .a-tag,#cpl-app .hero.light .a-spark{fill:#00a878}
+#cpl-app .hero.light .a-tag2{fill:#b7e4d4}
+#cpl-app .hero.light .a-pill{fill:#00865f}
+/* Look 'green': the original banner */
+#cpl-app .hero.green{background-image:linear-gradient(110deg,#006f54,#00a878)}
+/* Own picture (CONFIG.bannerImage): the overlay is set from script */
+#cpl-app .hero.photo{background-size:cover;background-position:center}
+#cpl-app .hero.photo::before,#cpl-app .hero.photo .hero-art{display:none}
+#cpl-app .wrap{max-width:1180px;margin:0 auto;padding:26px 24px}
+#cpl-app .wrap>.meta{margin:0 0 16px}
+#cpl-app .toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+#cpl-app .search{flex:1;min-width:260px;height:auto;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#cpl-app .btn{display:inline-block;padding:11px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;line-height:inherit}
+#cpl-app .btn.primary{background:var(--green);color:#fff;border-color:var(--green)}
+#cpl-app .layout{display:grid;grid-template-columns:250px 1fr;gap:22px}
+#cpl-app .filters,#cpl-app .panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+#cpl-app .filters{align-self:start}
+#cpl-app .filter{margin-bottom:19px}
+#cpl-app .filter h3{font-size:14px;margin:0 0 8px;color:#344054}
+#cpl-app .filter label{display:flex;align-items:baseline;gap:7px;margin:7px 0;color:#475467;cursor:pointer}
+#cpl-app .filter label.zero{opacity:.5}
+#cpl-app .filter .n{margin-left:auto;padding-left:8px;font-size:12px;color:var(--muted)}
+#cpl-app .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#cpl-app .head h2{margin:0;font-size:20px}
+#cpl-app .head>div{white-space:nowrap}
+#cpl-app .count{color:var(--muted)}
+#cpl-app .linkbtn{background:none;border:0;padding:0;margin-left:10px;color:var(--green);font-weight:600;cursor:pointer}
+#cpl-app .linkbtn[disabled]{color:var(--muted);cursor:default}
+#cpl-app .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#cpl-app .cards>.muted{grid-column:1/-1}
+#cpl-app .card{border:1px solid var(--line);border-radius:9px;padding:17px;background:var(--card)}
+#cpl-app .tag{display:inline-block;font-size:12px;padding:4px 8px;margin:0 5px 7px 0;border-radius:99px;background:#e8f7f2;color:#006f54}
+#cpl-app .card h3{margin:4px 0 8px;font-size:16px}
+#cpl-app .card p{margin:0 0 14px;color:#667085;white-space:pre-line}
+#cpl-app .meta{font-size:12px;color:#7a8492;overflow-wrap:anywhere}
+#cpl-app .meta a,#cpl-app .empty a{color:var(--green);font-weight:600}
+#cpl-app .copy{margin-top:13px;padding:0;border:0;background:none;color:var(--green);font-weight:600;cursor:pointer}
+#cpl-app .empty{display:none;color:var(--muted);padding:30px;text-align:center}
+#cpl-app .muted{color:var(--muted);margin:0}
+#cpl-app .notice{margin:0 0 14px;padding:12px 14px;border-radius:8px;border:1px solid #f5c26b;background:#fff7e6;color:#5c3d00}
+#cpl-app .notice.error{border-color:#f1a8a8;background:#fdecec;color:#7a1c1c}
+#cpl-app .contribute{margin-top:22px;padding:16px 18px;background:#e8f7f2;border-radius:10px}
+#cpl-app .contribute a{color:#006f54;font-weight:600}
+#cpl-app details{margin-top:12px}
+#cpl-app summary{cursor:pointer;color:var(--green);font-weight:600}
+#cpl-app pre{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f9;padding:14px;border-radius:8px;font:13px/1.6 Consolas,monospace;color:var(--ink)}
+/* Narrow web part zones (set from script) and small screens */
+#cpl-app.cpl-md .cards{grid-template-columns:1fr}
+#cpl-app.cpl-sm .layout{grid-template-columns:1fr}
+#cpl-app.cpl-sm .top{--logo-h:28px;gap:12px}
+#cpl-app.cpl-sm .brand{font-size:17px}
+#cpl-app.cpl-sm .logo{max-width:130px}
+#cpl-app.cpl-md .hero-art{width:200px}
+#cpl-app.cpl-sm .hero-art{display:none}
+#cpl-app.cpl-sm .hero h1{font-size:28px}
+@media (max-width:780px){#cpl-app .layout,#cpl-app .cards{grid-template-columns:1fr}#cpl-app .top{--logo-h:28px;gap:12px}#cpl-app .brand{font-size:17px}#cpl-app .logo{max-width:130px}#cpl-app .hero-art{display:none}#cpl-app .hero h1{font-size:28px}}
+@media (prefers-reduced-motion:reduce){#cpl-app .hero-art .tw,#cpl-app .hero-art .tw2{animation:none}}
+</style>
+
+<div id="cpl-app">
+  <header><div class="top">
+    <img class="logo" data-el="logoLeft" alt="" hidden/><span class="sep" data-el="sep" hidden></span><span class="dot" data-el="dot"></span>
+    <div class="brand">CPL CIB &middot; Prompt Library</div>
+    <img class="logo logo-right" data-el="logoRight" alt="" hidden/>
+  </div></header>
+  <section class="hero" data-el="hero">
+    <div class="hero-in">
+      <div class="hero-text">
+        <h1>All Prompts</h1>
+        <p>Browse reusable prompts and narrow the library by tool, audience, language and category.</p>
+        <div class="hero-stats" data-el="stats"></div>
+      </div>
+      <svg class="hero-art" viewBox="0 0 360 190" aria-hidden="true" focusable="false">
+        <rect class="a-cardb" x="150" y="14" width="170" height="108" rx="16"/>
+        <rect class="a-bar2" x="170" y="34" width="70" height="10" rx="5"/>
+        <rect class="a-bar2" x="170" y="54" width="120" height="8" rx="4"/>
+        <rect class="a-cardf" x="84" y="54" width="206" height="120" rx="16"/>
+        <rect class="a-tag" x="104" y="74" width="64" height="16" rx="8"/>
+        <rect class="a-tag2" x="174" y="74" width="44" height="16" rx="8"/>
+        <rect class="a-bar" x="104" y="104" width="152" height="9" rx="4.5"/>
+        <rect class="a-bar2" x="104" y="121" width="112" height="9" rx="4.5"/>
+        <rect class="a-pill" x="218" y="146" width="56" height="16" rx="8"/>
+        <path class="a-spark tw" transform="translate(40 26) scale(1.25)" d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z"/>
+        <path class="a-spark tw2" transform="translate(318 140) scale(.7)" d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z"/>
+        <path class="a-spark" transform="translate(52 132) scale(.5)" d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z"/>
+      </svg>
+    </div>
+  </section>
+  <main class="wrap">
+    <p class="meta">Original prompt text from the CPL CIB Basics and Advanced Prompt-a-thon attachments. Training examples only: supply the required documents and retain authorised human review. Regulatory references are reproduced as training content, not independently verified.</p>
+    <div class="toolbar">
+      <input class="search" data-el="q" type="search" aria-label="Search prompts" placeholder="Search prompts by title, description or tag&hellip;"/>
+      <button class="btn" type="button" data-el="clear">Clear filters</button>
+      <a class="btn" data-el="add" hidden>Add prompt</a>
+      <a class="btn primary" data-el="suggest" hidden>Suggest a prompt</a>
+    </div>
+    <div class="layout">
+      <aside class="filters" data-el="filters" aria-label="Filters"><p class="muted">Loading filters&hellip;</p></aside>
+      <section class="panel">
+        <div class="head">
+          <h2>Prompt-a-thon examples</h2>
+          <div><span class="count" data-el="count" aria-live="polite"></span><button class="linkbtn" type="button" data-el="refresh" disabled>Refresh</button></div>
+        </div>
+        <div data-el="notice"></div>
+        <div class="cards" data-el="cards"><p class="muted">Loading prompts from SharePoint&hellip;</p></div>
+        <div class="empty" data-el="empty"></div>
+      </section>
+    </div>
+    <div class="contribute" data-el="contribute" hidden><strong>Want to contribute?</strong> Send your prompt suggestion to <a data-el="mail"></a>.</div>
+  </main>
+</div>
+
+<script>
+/* Internet Explorer (or Edge in IE mode) cannot run this page: say so instead of showing nothing. */
+(function () {
+  if (window.fetch && window.Promise && window.Map && window.DOMParser) return;
+  window.cplUnsupported = true;
+  document.getElementById('cpl-app').querySelector('[data-el="cards"]').innerHTML =
+    '<p class="muted">This page needs Microsoft Edge or Google Chrome. If SharePoint opened it in Internet Explorer mode, paste the address into a normal Edge window.</p>';
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  if (window.cplUnsupported) return;
+
+  /* ================================ SETTINGS ================================ */
+  const CONFIG = {
+    // Site that holds the list. Leave '' to use the site of the page this web part is on.
+    // Only set it when the page is on another site of the same server, e.g. '/teams/CIBComplianceProjectReporting'.
+    siteUrl: '',
+    listTitle: 'CPL_Prompt_Library',
+
+    // List columns, by display name or internal name.
+    columns: {
+      title: 'Title',
+      snippet: 'PromptSnippet',       // short description on the card
+      prompt: 'FullPromptContent',    // "View full prompt" and "Copy prompt"
+      level: 'TrainingLevel',         // card footer: "<value> training"
+      category: 'Category',           // optional: number of categories shown in the banner
+      source: 'Source'                // optional: shown in the card footer if the list has this column
+    },
+
+    // Filter panel, top to bottom. The options are read live from each column's choices and items.
+    filters: [
+      { column: 'Tool', label: 'Filter by Tool' },
+      { column: 'Audience', label: 'Filter by Audience' },
+      { column: 'Language', label: 'Filter by Language' },
+      { column: 'Category', label: 'Filter by Category' },
+      { column: 'TrainingLevel', label: 'Filter by Training level' }
+    ],
+    autoAddChoiceColumns: true,   // Choice columns added to the list later get a filter of their own
+    hideUnusedChoices: true,      // false = also list choices that no prompt uses yet
+    showCounts: true,             // number of matching prompts next to each filter option
+    orderBy: 'ID asc',            // 'ID asc' = order added; 'Modified desc' = recently changed first
+    contactEmail: 'group.airtech@bnpparibas.com',
+
+    // Header logos: files on this site (path from the site root). The extension can be left out:
+    // .png, .jpg, .jpeg, .svg and .gif are tried in that order. null = no logo. Size: --logo-h in the CSS.
+    logoLeft: { file: 'SiteAssets/Images/BNPP_Logo', alt: 'BNP Paribas' },
+    logoRight: { file: 'SiteAssets/Images/ComplianceLogo', alt: 'Compliance' },
+
+    // Banner behind "All Prompts": 'aurora' (deep teal with soft light), 'light' (white and mint)
+    // or 'green' (the original). bannerImage = optional picture on this site, e.g. 'SiteAssets/Images/Banner'
+    // (extension optional); a dark overlay keeps the text readable.
+    banner: 'aurora',
+    bannerImage: '',
+
+    refreshOnReturn: true,        // re-check the list when people come back to this tab
+    compactTop: true              // remove SharePoint's empty space above the web part (view mode only)
+  };
+  /* ========================================================================== */
+
+  const root = document.getElementById('cpl-app');
+  const ui = {};
+  root.querySelectorAll('[data-el]').forEach(n => { ui[n.dataset.el] = n; });
+
+  const state = {
+    site: '', listUrl: '', cols: {}, groups: [], items: [], byId: new Map(),
+    canAdd: false, canEdit: false, stamp: '', warnings: [], ready: false, busy: false, checkedAt: 0
+  };
+  const EMPTY = new Set();
+  const NBSP = String.fromCharCode(160);
+
+  /* ---------- helpers ---------- */
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ESC[c]);
+  const lc = v => String(v == null ? '' : v).toLowerCase();
+  const toArray = v => (Array.isArray(v) ? v : v && Array.isArray(v.results) ? v.results : []);
+  const fmtDate = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const humanize = name => String(name).replace(/_x0020_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/\s+/).map((w, i) => (i && /^[A-Z][a-z]+$/.test(w) ? w.toLowerCase() : w)).join(' ');
+  const stampOf = list => `${list.ItemCount}|${list.LastItemModifiedDate}`;
+  const formUrl = (form, id) => `${state.listUrl}/${form}?${id ? `ID=${encodeURIComponent(id)}&` : ''}Source=${encodeURIComponent(location.href)}`;
+
+  /* ---------- SharePoint REST (odata=verbose works on every version from 2013 on) ---------- */
+  function detectSite() {
+    if (CONFIG.siteUrl) return CONFIG.siteUrl.replace(/\/+$/, '');
+    const ctx = window._spPageContextInfo;
+    if (ctx && typeof ctx.webServerRelativeUrl === 'string') return ctx.webServerRelativeUrl.replace(/\/+$/, '');
+    const m = location.pathname.match(/^(.*?)\/(SiteAssets|SitePages|Shared%20Documents|Style%20Library|Lists|Pages|Documents)\//i);
+    return m ? m[1] : location.pathname.replace(/\/[^/]*\/[^/]*$/, '');   // [site]/[library]/[file]
+  }
+
+  const listApi = () => `${state.site}/_api/web/lists/getbytitle('${encodeURIComponent(CONFIG.listTitle.replace(/'/g, "''"))}')`;
+
+  async function spGet(url) {
+    let res;
+    try {
+      res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json;odata=verbose' } });
+    } catch (e) {
+      throw Object.assign(new Error(e.message || 'Network error'), { network: true });
+    }
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try { const j = await res.json(); msg = (j.error && j.error.message && j.error.message.value) || msg; } catch (e) { /* not JSON */ }
+      throw Object.assign(new Error(msg), { status: res.status });
+    }
+    try { return (await res.json()).d; } catch (e) {
+      throw new Error('SharePoint answered with a page instead of data (signed out or redirected?)');
+    }
+  }
+
+  async function spGetAll(url) {
+    const rows = [];
+    for (let next = url; next;) {
+      const d = await spGet(next);
+      rows.push(...(d.results || []));
+      next = d.__next || '';
+    }
+    return rows;
+  }
+
+  /* Reads the list's columns, maps the configured names to them and works out the filter groups. */
+  async function loadSchema() {
+    const [list, rawFields] = await Promise.all([
+      spGet(`${listApi()}?$select=Title,ItemCount,LastItemModifiedDate,EffectiveBasePermissions,RootFolder/ServerRelativeUrl&$expand=RootFolder`),
+      spGetAll(`${listApi()}/fields?$filter=${encodeURIComponent('Hidden eq false')}`)
+    ]);
+    const fields = rawFields.filter(f => f.TypeAsString !== 'Computed').map(f => ({
+      title: f.Title,
+      internal: f.InternalName,
+      prop: f.EntityPropertyName || f.InternalName,
+      type: f.TypeAsString,
+      rich: !!f.RichText,
+      readOnly: !!f.ReadOnlyField,
+      choices: toArray(f.Choices).map(String)
+    }));
+    const byInternal = new Map(fields.map(f => [lc(f.internal), f]));
+    const byTitle = new Map();
+    fields.forEach(f => { if (!byTitle.has(lc(f.title))) byTitle.set(lc(f.title), f); });
+    const find = name => (name ? byInternal.get(lc(name)) || byTitle.get(lc(name)) || null : null);
+
+    const warnings = new Set();
+    const cols = {};
+    Object.keys(CONFIG.columns).forEach(key => {
+      const name = CONFIG.columns[key];
+      cols[key] = find(name);
+      if (!cols[key] && name && key !== 'source' && key !== 'category') warnings.add(`Column "${name}" was not found in the list.`);
+    });
+
+    const groups = [];
+    const taken = new Set();
+    const addGroup = (f, label) => {
+      if (!f || taken.has(f.internal)) return;
+      if (!/^(Choice|MultiChoice|Text)$/.test(f.type)) {
+        warnings.add(`Column "${f.title}" is a ${f.type} column and cannot be a filter; use a Choice column.`);
+        return;
+      }
+      taken.add(f.internal);
+      groups.push({ key: f.internal, field: f, label: label || `Filter by ${humanize(f.title)}` });
+    };
+    CONFIG.filters.forEach(cfg => {
+      const f = find(cfg.column);
+      if (!f) warnings.add(`Filter column "${cfg.column}" was not found in the list.`);
+      addGroup(f, cfg.label);
+    });
+    if (CONFIG.autoAddChoiceColumns) {
+      fields.forEach(f => { if (/^(Choice|MultiChoice)$/.test(f.type) && !f.readOnly) addGroup(f); });
+    }
+
+    const low = Number((list.EffectiveBasePermissions || {}).Low || 0);
+    state.canAdd = (low & 0x2) !== 0;    // AddListItems
+    state.canEdit = (low & 0x4) !== 0;   // EditListItems
+    state.listUrl = (list.RootFolder && list.RootFolder.ServerRelativeUrl) || '';
+    state.stamp = stampOf(list);
+    state.cols = cols;
+    state.groups = groups;
+    state.warnings = [...warnings];
+  }
+
+  async function loadItems() {
+    const c = state.cols;
+    const select = new Set(['Id', 'Modified']);
+    [c.title, c.snippet, c.prompt, c.level, c.source].concat(state.groups.map(g => g.field))
+      .forEach(f => { if (f) select.add(f.internal); });
+    const query = `$select=${[...select].join(',')}&$orderby=${encodeURIComponent(CONFIG.orderBy)}&$top=500`;
+    return (await spGetAll(`${listApi()}/items?${query}`)).map(toPrompt);
+  }
+
+  /* ---------- list item -> prompt ---------- */
+  function toPrompt(row) {
+    const c = state.cols;
+    const get = f => (f ? row[f.prop] : null);
+    const facets = {};
+    const tags = [];
+    state.groups.forEach(g => {
+      facets[g.key] = valuesOf(get(g.field));
+      facets[g.key].forEach(v => { if (!tags.includes(v)) tags.push(v); });
+    });
+    const modified = row.Modified ? new Date(row.Modified) : null;
+    const p = {
+      id: String(row.Id != null ? row.Id : row.ID),
+      title: plain(get(c.title), c.title) || 'Untitled prompt',
+      snippet: plain(get(c.snippet), c.snippet),
+      prompt: plain(get(c.prompt), c.prompt),
+      level: valuesOf(get(c.level)).join(', '),
+      source: plain(get(c.source), c.source),
+      modified: modified && !isNaN(modified) ? modified : null,
+      facets,
+      tags
+    };
+    p.haystack = lc(`${p.title} ${p.snippet} ${tags.join(' ')}`);
+    return p;
+  }
+
+  // Choice -> "A"; multi-choice -> {results:["A","B"]}; empty -> null.
+  function valuesOf(v) {
+    if (v == null || v === '') return [];
+    const list = Array.isArray(v) ? v : Array.isArray(v.results) ? v.results : String(v).split(';#');
+    return list.map(x => String(x).trim()).filter(Boolean);
+  }
+
+  // Multiple-lines-of-text value -> plain text with its line breaks (rich text columns return HTML).
+  function plain(value, field) {
+    if (value == null) return '';
+    let s = String(value);
+    if (field && field.rich && /<[a-z!/]/i.test(s)) s = htmlToText(s);
+    s = s.replace(/\r\n?/g, '\n');
+    // Text copied out of the old hard-coded page may still hold JSON escapes (\n, \"): undo them.
+    if (!s.includes('\n') && s.includes('\\n')) {
+      s = s.replace(/\\(n|t|"|\\)/g, (m, ch) => (ch === 'n' ? '\n' : ch === 't' ? '\t' : ch));
+    }
+    return s.trim();
+  }
+
+  function htmlToText(html) {
+    const BLOCK = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DIV|DL|DT|FIGURE|FOOTER|H[1-6]|HEADER|HR|LI|MAIN|OL|P|PRE|SECTION|TABLE|TR|UL)$/;
+    const doc = new DOMParser().parseFromString(html, 'text/html');   // inert: nothing runs or loads
+    let out = '';
+    (function walk(node, pre) {
+      for (const n of node.childNodes) {
+        if (n.nodeType === 3) {
+          let t = pre ? n.nodeValue : n.nodeValue.replace(/[ \t\r\n\f]+/g, ' ');
+          if (!pre && (!out || out.endsWith('\n'))) t = t.replace(/^ +/, '');
+          out += t;
+        } else if (n.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(n.tagName)) {
+          if (n.tagName === 'BR') { out += '\n'; continue; }
+          const block = BLOCK.test(n.tagName);
+          if (block && out && !out.endsWith('\n')) out += '\n';
+          if (n.tagName === 'LI') out += '- ';
+          walk(n, pre || n.tagName === 'PRE');
+          if (block && !out.endsWith('\n')) out += '\n';
+        }
+      }
+    })(doc.body, false);
+    return out.split(NBSP).join(' ').replace(/ +\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  }
+
+  /* ---------- rendering ---------- */
+  function selections() {
+    const sel = new Map();
+    root.querySelectorAll('input.f:checked').forEach(cb => {
+      if (!sel.has(cb.dataset.key)) sel.set(cb.dataset.key, new Set());
+      sel.get(cb.dataset.key).add(cb.value);
+    });
+    return sel;
+  }
+
+  // Options = the column's choices (in the order defined in List Settings) + any other value found in the items.
+  function renderFilters() {
+    const chosen = selections();
+    const html = state.groups.map((g, gi) => {
+      const used = new Set();
+      state.items.forEach(p => p.facets[g.key].forEach(v => used.add(v)));
+      const picked = chosen.get(g.key) || EMPTY;
+      const options = g.field.choices.slice();
+      [...used].sort((a, b) => a.localeCompare(b)).forEach(v => { if (!options.includes(v)) options.push(v); });
+      const shown = options.filter(v => used.has(v) || picked.has(v) || !CONFIG.hideUnusedChoices);
+      if (!shown.length) return '';
+      return `<div class="filter" role="group" aria-labelledby="cpl-f${gi}"><h3 id="cpl-f${gi}">${esc(g.label)}</h3>` +
+        shown.map(v => `<label><input class="f" type="checkbox" data-key="${esc(g.key)}" value="${esc(v)}"${picked.has(v) ? ' checked' : ''}/>` +
+          `<span>${esc(v)}</span><span class="n"></span></label>`).join('') + '</div>';
+    }).join('');
+    ui.filters.innerHTML = html || '<p class="muted">Filters appear here as soon as prompts use the list\'s choice columns.</p>';
+  }
+
+  // Search + filters: AND between groups, OR inside a group (same rules as the original page).
+  function update() {
+    if (!state.ready) return;
+    const term = lc(ui.q.value.trim());
+    const sel = selections();
+    const keep = (p, skipKey) => (!term || p.haystack.includes(term)) && state.groups.every(g => {
+      const picked = sel.get(g.key);
+      return g.key === skipKey || !picked || p.facets[g.key].some(v => picked.has(v));
+    });
+    const rows = state.items.filter(p => keep(p));
+    renderCards(rows);
+
+    if (CONFIG.showCounts) {
+      const pools = new Map(state.groups.map(g => [g.key, state.items.filter(p => keep(p, g.key))]));
+      root.querySelectorAll('input.f').forEach(cb => {
+        const n = (pools.get(cb.dataset.key) || []).filter(p => p.facets[cb.dataset.key].includes(cb.value)).length;
+        cb.parentNode.querySelector('.n').textContent = n;
+        cb.parentNode.classList.toggle('zero', !n && !cb.checked);
+      });
+    }
+
+    ui.count.textContent = `${rows.length} prompt${rows.length === 1 ? '' : 's'}`;
+    ui.empty.style.display = rows.length ? 'none' : 'block';
+    if (!rows.length) {
+      ui.empty.innerHTML = state.items.length ? 'No prompt matches the selected filters.'
+        : `No prompts in the list yet.${state.canAdd && state.listUrl ? ` <a href="${esc(formUrl('NewForm.aspx'))}">Add the first one</a>.` : ''}`;
+    }
+  }
+
+  function renderCards(rows) {
+    const open = new Set([...ui.cards.querySelectorAll('details[open]')].map(d => d.closest('.card').dataset.id));
+    ui.cards.innerHTML = rows.map(p => {
+      const meta = [p.level && `${p.level} training`, p.source, p.modified && `Updated ${fmtDate(p.modified)}`].filter(Boolean).map(esc);
+      if (state.canEdit && state.listUrl) meta.push(`<a href="${esc(formUrl('EditForm.aspx', p.id))}">Edit</a>`);
+      return `<article class="card" data-id="${esc(p.id)}">` +
+        `<div>${p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` +
+        `<h3>${esc(p.title)}</h3>` +
+        (p.snippet ? `<p>${esc(p.snippet)}</p>` : '') +
+        `<div class="meta">${meta.join(' &middot; ')}</div>` +
+        (p.prompt
+          ? `<details${open.has(p.id) ? ' open' : ''}><summary>View full prompt</summary><pre>${esc(p.prompt)}</pre></details>` +
+            `<button type="button" class="copy" data-id="${esc(p.id)}">Copy prompt</button>`
+          : '') +
+        '</article>';
+    }).join('');
+  }
+
+  function showNotice(html, isError) {
+    ui.notice.innerHTML = html ? `<div class="notice${isError ? ' error' : ''}" role="${isError ? 'alert' : 'status'}">${html}</div>` : '';
+  }
+
+  function explain(err) {
+    const where = `the list <strong>${esc(CONFIG.listTitle)}</strong> on <strong>${esc(state.site || '/')}</strong>`;
+    if (err.local) return 'This file reads its prompts from SharePoint. Upload it to Site Assets and show it on a SharePoint page with a Content Editor web part (Content Link).';
+    if (err.network) return `Could not reach ${where}. The page must be on the same SharePoint server as the list (browsers block calls to other servers).`;
+    if (err.status === 404) return `Could not find ${where}. Check <code>listTitle</code> and <code>siteUrl</code> in CONFIG. (${esc(err.message)})`;
+    if (err.status === 401 || err.status === 403) return `You do not have access to ${where}. Ask the site owner for Read access.`;
+    return `Could not load ${where}: ${esc(err.message)}`;
+  }
+
+  /* ---------- loading ---------- */
+  async function load() {
+    if (state.busy) return;
+    state.busy = true;
+    ui.refresh.disabled = true;
+    ui.refresh.textContent = 'Loading...';
+    try {
+      if (location.protocol === 'file:') throw Object.assign(new Error('Opened from a local file'), { local: true });
+      state.site = detectSite();
+      await loadSchema();
+      state.items = await loadItems();
+      state.byId = new Map(state.items.map(p => [p.id, p]));
+      state.ready = true;
+      state.checkedAt = Date.now();
+      renderFilters();
+      update();
+      renderStats();
+      ui.add.hidden = !(state.canAdd && state.listUrl);
+      if (!ui.add.hidden) ui.add.href = formUrl('NewForm.aspx');
+      showNotice(state.warnings.length ? `<strong>Check the settings at the top of the page script:</strong><br>${state.warnings.map(esc).join('<br>')}` : '');
+      ui.refresh.title = `Loaded at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+    } catch (err) {
+      console.error('[Prompt Library]', err);
+      showNotice(`${explain(err)} <button type="button" class="linkbtn" data-retry>Try again</button>`, true);
+      if (!state.ready) {
+        ui.cards.innerHTML = '';
+        ui.filters.innerHTML = '<p class="muted">Filters are not available.</p>';
+        ui.count.textContent = '';
+      }
+    } finally {
+      state.busy = false;
+      ui.refresh.disabled = false;
+      ui.refresh.textContent = 'Refresh';
+    }
+  }
+
+  // Cheap check (2 list properties) when people come back to the tab; full reload only if the list changed.
+  async function checkForChanges() {
+    if (!root.isConnected) return;   // SharePoint replaced the page content (e.g. Minimal Download Strategy)
+    if (!state.ready || state.busy || Date.now() - state.checkedAt < 10000) return;
+    state.checkedAt = Date.now();
+    try {
+      const list = await spGet(`${listApi()}?$select=ItemCount,LastItemModifiedDate`);
+      if (stampOf(list) !== state.stamp) load();
+    } catch (e) { /* stay quiet; the Refresh button reports problems */ }
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* fall back below */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { /* not allowed */ }
+    ta.remove();
+    return ok;
+  }
+
+  /* ---------- events ---------- */
+  ui.q.addEventListener('input', update);
+  ui.filters.addEventListener('change', e => { if (e.target.matches('input.f')) update(); });
+  ui.clear.addEventListener('click', () => {
+    ui.q.value = '';
+    root.querySelectorAll('input.f:checked').forEach(cb => { cb.checked = false; });
+    update();
+  });
+  ui.refresh.addEventListener('click', () => load());
+  ui.notice.addEventListener('click', e => { if (e.target.closest('[data-retry]')) load(); });
+  ui.cards.addEventListener('click', async e => {
+    const btn = e.target.closest('button.copy');
+    const p = btn && state.byId.get(btn.dataset.id);
+    if (!p) return;
+    const ok = await copyText(p.prompt);
+    clearTimeout(btn.cplTimer);
+    btn.textContent = ok ? 'Copied' : 'Copy blocked: select the text under "View full prompt"';
+    btn.cplTimer = setTimeout(() => { btn.textContent = 'Copy prompt'; }, ok ? 1200 : 4000);
+  });
+  if (CONFIG.refreshOnReturn) {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForChanges(); });
+    window.addEventListener('focus', checkForChanges);
+  }
+
+  // A web part zone is often narrower than the window: pick the layout from the web part's own width.
+  if (window.ResizeObserver) {
+    new ResizeObserver(entries => {
+      const width = entries[0].contentRect.width;
+      root.classList.toggle('cpl-md', width < 900);   // one column of cards
+      root.classList.toggle('cpl-sm', width < 640);   // filters above the cards
+    }).observe(root);
+  }
+
+  /* ---------- page fit: no empty band between SharePoint's ribbon and this web part ---------- */
+  // View mode only. Hides SharePoint's title row when it shows nothing, drops the top padding of the
+  // content row, and pulls the app up over blank space left above the web part (zone padding, empty
+  // lines in the page). Anything visible above the web part (text, image, another web part) stops the pull-up.
+  const fitCss = document.createElement('style');
+  root.appendChild(fitCss);   // lives and dies with the web part, so other pages are never affected
+  const BLANK = new RegExp(`[\\s${String.fromCharCode(0x200b, 0xfeff)}]+`, 'g');
+  const SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/;
+  const MEDIA = /^(IMG|SVG|IFRAME|OBJECT|EMBED|VIDEO|CANVAS|INPUT|SELECT|TEXTAREA|BUTTON|HR)$/;
+
+  const inEditMode = () => {
+    const wiki = document.getElementsByName('_wikiPageMode')[0];
+    const design = document.getElementById('MSOLayout_InDesignMode');
+    return !!((wiki && wiki.value === 'Edit') || (design && design.value === '1'));
+  };
+
+  // True if any visible text, image or control sits inside `container` before `stopAt`.
+  function showsSomething(container, stopAt) {
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+      { acceptNode: n => (n.nodeType === 1 && SKIP.test(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = walker.nextNode(); n && n !== stopAt; n = walker.nextNode()) {
+      const isText = n.nodeType === 3;
+      if (isText ? !n.nodeValue.replace(BLANK, '') : !MEDIA.test(n.tagName.toUpperCase())) continue;
+      const el = isText ? n.parentElement : n;
+      const box = el.getBoundingClientRect();
+      if (box.width && box.height && getComputedStyle(el).visibility !== 'hidden') return true;
+    }
+    return false;
+  }
+
+  function fitToPage() {
+    root.style.marginTop = '';
+    fitCss.textContent = '';
+    if (!CONFIG.compactTop || !window._spPageContextInfo || !root.isConnected || inEditMode()) return;
+    const titleRow = document.getElementById('s4-titlerow');
+    fitCss.textContent = '#contentRow{padding-top:0!important}' +
+      (titleRow && !showsSomething(titleRow, null) ? '#s4-titlerow{display:none!important}' : '');
+    const area = ['DeltaPlaceHolderMain', 'contentBox'].map(id => document.getElementById(id)).find(el => el && el.contains(root));
+    if (!area || showsSomething(area, root)) return;
+    for (let a = root.parentElement; a && a !== area; a = a.parentElement) {
+      if (getComputedStyle(a).overflowY !== 'visible') return;   // pulling up would cut off the top of the app
+    }
+    const gap = Math.round(root.getBoundingClientRect().top - area.getBoundingClientRect().top);
+    if (gap > 0) root.style.marginTop = `-${gap}px`;
+  }
+  fitToPage();
+  document.addEventListener('DOMContentLoaded', fitToPage);   // edit-mode markers may sit below this web part
+  window.addEventListener('load', fitToPage);
+  if (document.fonts) document.fonts.ready.then(fitToPage);
+
+  /* ---------- images on this site (logos, banner picture) ---------- */
+  // Candidate URLs for a file on the page's site; without an extension, common image types are tried in turn.
+  function fileUrls(file) {
+    const ctx = window._spPageContextInfo;
+    const site = ctx && typeof ctx.webServerRelativeUrl === 'string' ? ctx.webServerRelativeUrl.replace(/\/+$/, '') : detectSite();
+    const base = /^(https?:|\/)/i.test(file) ? file : `${site}/${file}`;
+    return /\.\w{2,4}$/.test(file) ? [base] : ['.png', '.jpg', '.jpeg', '.svg', '.gif'].map(ext => base + ext);
+  }
+  // Loads the first URL that exists into `img`, then calls onLoad; if none exists, nothing happens.
+  function loadFirst(img, urls, onLoad) {
+    let i = 0;
+    img.onload = () => onLoad(img);
+    img.onerror = () => { if (++i < urls.length) img.src = urls[i]; };
+    img.src = urls[0];
+  }
+
+  // Header logos: shown only once loaded; the left logo then replaces the green dot.
+  function showLogo(img, logo, onShow) {
+    if (!logo || !logo.file) return;
+    img.alt = logo.alt || '';
+    loadFirst(img, fileUrls(logo.file), () => { img.hidden = false; if (onShow) onShow(); });
+  }
+  showLogo(ui.logoLeft, CONFIG.logoLeft, () => { ui.sep.hidden = false; ui.dot.hidden = true; });
+  showLogo(ui.logoRight, CONFIG.logoRight);
+
+  /* ---------- banner ---------- */
+  ui.hero.classList.add(['aurora', 'light', 'green'].includes(CONFIG.banner) ? CONFIG.banner : 'aurora');
+  if (CONFIG.bannerImage) {
+    loadFirst(new Image(), fileUrls(CONFIG.bannerImage), img => {
+      ui.hero.className = 'hero photo';
+      ui.hero.style.backgroundImage = `linear-gradient(90deg, rgba(5, 35, 43, .9), rgba(5, 35, 43, .6) 55%, rgba(5, 35, 43, .3)), url("${img.src}")`;
+    });
+  }
+
+  // Live figures under the banner text: prompts, categories, latest change.
+  function renderStats() {
+    const n = state.items.length;
+    const cat = state.cols.category && state.groups.find(g => g.key === state.cols.category.internal);
+    const cats = cat ? new Set([].concat(...state.items.map(p => p.facets[cat.key]))).size : 0;
+    const latest = state.items.reduce((max, p) => (p.modified && (!max || p.modified > max) ? p.modified : max), null);
+    ui.stats.innerHTML = [
+      `<span class="stat"><b>${n}</b> prompt${n === 1 ? '' : 's'}</span>`,
+      cats ? `<span class="stat"><b>${cats}</b> categor${cats === 1 ? 'y' : 'ies'}</span>` : '',
+      latest ? `<span class="stat">Updated ${esc(fmtDate(latest))}</span>` : ''
+    ].join('');
+  }
+
+  if (CONFIG.contactEmail) {
+    ui.suggest.href = `mailto:${CONFIG.contactEmail}?subject=${encodeURIComponent('Prompt Library suggestion')}`;
+    ui.mail.href = `mailto:${CONFIG.contactEmail}`;
+    ui.mail.textContent = CONFIG.contactEmail;
+    ui.suggest.hidden = false;
+    ui.contribute.hidden = false;
+  }
+  load();
+})();
+</script>
