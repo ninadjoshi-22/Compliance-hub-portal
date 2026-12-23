@@ -15,3 +15,19 @@ Filled in and very likely right: these link names were partly cut off, and I com
 406 "CIB AML Dashboard"
 434 "FS Reporting"
 559 "Market Integrity Reporting"
+
+
+---------------------new --------------------
+What you need to do
+Decisions to get from your manager or the team (the mock-up marks both as open):
+
+Who is the catalogue steward? Once agreed, put the name in Hub_Settings → CatalogueSteward.
+Hub support: shared mailbox or ticket link? If it's a mailbox, put it in Hub_Settings → SupportEmail and it works today. If it's a ticket link, I need to change the code first (see below).
+List edits:
+3. Hub_Roadmap: to match the mock-up, set IsActive = No on Access tracker, Release notes, Guides & training and Usage insights. That leaves Ask the Hub, Data freshness (the "report-refresh" item) and Request a tool.
+4. Hub_Tools: check the Status column for those 4 tools (UAT, UAT, Dev, Dev). The pipeline is built from it.
+5. Click Lock Dev/UAT links on the setup page if you haven't yet (step 3 in section 7 of SETUP-GUIDE.md).
+
+All of this needs to be done before the test with a standard user account on 28–31 Dec (section 8 of the guide).
+
+
