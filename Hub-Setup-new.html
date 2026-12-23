@@ -1,0 +1,402 @@
+<!--
+  =====================================================================
+  COMPLIANCE HUB · ONE-TIME LIST SETUP
+  =====================================================================
+  Creates the 6 SharePoint lists (with all their columns) that the hub
+  reads from, and fills them with your current tools, categories and
+  starter settings.
+
+  HOW TO USE (once):
+    1. Upload this file to Site Assets on the SAME site as the hub.
+    2. Add a Content Editor Web Part to any page (a test page is fine),
+       point its Content Link at this file, save the page.
+    3. Click "Create lists". You must be a site owner.
+    4. Click "Lock Dev/UAT links" (moves Dev and UAT links into the
+       admin-only list Hub_Environments).
+    5. When the log says "Done", remove the web part (or delete the page).
+
+  It is safe to run again: lists and columns that already exist are
+  skipped, starter data is only added to lists that are empty, and new
+  settings keys are added without changing the values you already have.
+  Running it again on an existing hub adds the new owner / support /
+  date columns to Hub_Tools.
+-->
+<meta charset="utf-8">
+<div id="hubsetup" style="font-family:'Segoe UI',system-ui,sans-serif;max-width:860px;margin:24px auto;padding:28px;border-radius:18px;background:#05261B;color:#F2FBF6">
+  <h2 style="margin:0 0 6px;font-size:26px;font-weight:600;color:#F2FBF6">Compliance Hub · list setup</h2>
+  <p style="margin:0 0 18px;color:#A9C7BA;font-size:14px">Creates Hub_Settings, Hub_Categories, Hub_Tools, Hub_Links, Hub_Announcements, Hub_Roadmap and Hub_Environments on this site. On an existing hub it only adds what is missing.</p>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:16px;color:#D6EBE1"><input type="checkbox" id="hubsetup-seed" checked> Also load starter data (your 35 current tools, 6 categories, settings, roadmap)</label>
+  <button type="button" id="hubsetup-run" style="height:44px;padding:0 20px;border:0;border-radius:12px;background:#5CE0A0;color:#04261B;font-size:15px;font-weight:600;cursor:pointer">Create lists</button>
+  <div style="margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.12)">
+    <h3 style="margin:0 0 6px;font-size:17px;font-weight:600;color:#F2FBF6">Lock Dev/UAT links (after "Create lists")</h3>
+    <p style="margin:0 0 14px;color:#A9C7BA;font-size:14px">Moves every Dev and UAT link out of Hub_Tools, which every visitor can read, into Hub_Environments. That list is then limited to the site owners and the Compliance Hub Admins group, so visitors cannot read the links at all, not even through the API. The list is locked before any link is copied into it.</p>
+    <button type="button" id="hubsetup-lock" style="height:44px;padding:0 20px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.06);color:#F2FBF6;font-size:15px;font-weight:600;cursor:pointer">Lock Dev/UAT links</button>
+  </div>
+  <pre id="hubsetup-log" style="margin:18px 0 0;padding:16px;min-height:120px;max-height:480px;overflow:auto;border-radius:12px;background:rgba(255,255,255,.06);color:#D6EBE1;font:12.5px/1.6 Consolas,monospace;white-space:pre-wrap">Ready. Click "Create lists".</pre>
+</div>
+<script>
+(function () {
+  'use strict';
+  /* Your current tools and categories (taken from the old hub page). */
+  const SEED = {"categories":[{"Title":"CCRM","ShortTag":"CCRM","Description":"Compliance Control & Risk Management: procedures, controls, RCSA, HI, territories","IconName":"shield","SortOrder":10},{"Title":"Financial Security","ShortTag":"FIN SEC","Description":"AML, KYC, SAR and investigation tools","IconName":"search","SortOrder":20},{"Title":"Market Integrity","ShortTag":"MKT INT","Description":"Market integrity, surveillance, Control Room","IconName":"candles","SortOrder":30},{"Title":"Data Governance","ShortTag":"DATA GOV","Description":"Data governance and data quality","IconName":"database","SortOrder":40},{"Title":"Data & Tool","ShortTag":"DATA & TOOL","Description":"Team project steering","IconName":"kanban","SortOrder":50},{"Title":"In Development","ShortTag":"IN DEV","Description":"Projects not yet in production","IconName":"flask","SortOrder":60}],"tools":[{"Title":"CheckMyP","Category":"CCRM","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/1-PROCEDURE/Dashboards%20CheckMyP","UatUrl":"","DevUrl":"","AccessGroups":"Power BI PROCEDURE Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":10},{"Title":"Group HI Reporting","Category":"CCRM","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/COMPLIANCE%20GROUP%20DASHBOARDS/Group_HI%20Reporting","UatUrl":"","DevUrl":"","AccessGroups":"Power BI HI_REPORT_CPL Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":20},{"Title":"HI Reporting","Category":"CCRM","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/3-HI_MONITORING/HI%20Reporting","UatUrl":"","DevUrl":"","AccessGroups":"Power BI HI_MONITORING Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":30},{"Title":"RCSA KPI Reporting","Category":"CCRM","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/2-RCSA_KPI/CIB_CCRM_CPL_RCSA_KPI_DASHBOARD","UatUrl":"","DevUrl":"","AccessGroups":"Power BI RCSA_KPI Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":40},{"Title":"RCSA Monitoring","Category":"CCRM","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/2-RCSA_MONITORING/CIB_CCRM_CPL_RCSA_Monitoring_DASHBOARD","UatUrl":"","DevUrl":"","AccessGroups":"Power BI RCSA_MONITORING Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":50},{"Title":"CPL Spain Dashboard","Category":"CCRM","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/CPL%20Territory/CPL%20Spain%20Dashboard","UatUrl":"","DevUrl":"","AccessGroups":"EMEA Power BI CCRM CPL KPI Report Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":60},{"Title":"CIT Result Reporting","Category":"CCRM","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/Compliance%20Independent%20Testing/Independent%20testing%20results/Compliance%20Independant%20Testing%20Reporting%20Dashboard%20Home%20Page","UatUrl":"","DevUrl":"","AccessGroups":"AMER :: EMEA Power BI CIB CPL CIT REPORT AMER Browsers PRD\nEMEA :: EMEA Power BI CIB CPL CIT REPORT EMEA Browsers PRD\nAPAC :: EMEA Power BI CIB CPL CIT REPORT APAC Browsers PRD\nGLOBAL :: EMEA Power BI CIB CPL CIT REPORT GLOBAL Browsers PRD","AccessNote":"","BAUTeam":"","Description":"Compliance Independent Testing results, reported in Power BI.","SortOrder":70},{"Title":"CPL Territories","Category":"CCRM","ToolType":"SharePoint","Status":"Prod","Domain":"All","ProdUrl":"https://sharepoint.cib.echonet/teams/CPL_CIB_Territories/SitePages/Data%20Collection%20Request.aspx","UatUrl":"","DevUrl":"","AccessGroups":"SPSE | EMEA | SharePoint | CPL_CIB_Territories | CPL CIB Territory Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":80},{"Title":"ICCE Breach Data Centralisation","Category":"CCRM","ToolType":"SharePoint","Status":"Prod","Domain":"All","ProdUrl":"https://sharepoint.cib.echonet/cc/Compliance-CIB-Control/1LoD%20Supervision/ICCE%20Dashboard/SitePages/CIB%20ICCE%20%20(Admin).aspx","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"To be checked","BAUTeam":"","Description":"","SortOrder":90},{"Title":"CIB CIT Result Reporting","Category":"CCRM","ToolType":"SharePoint","Status":"Prod","Domain":"All","ProdUrl":"https://sharepoint.cib.echonet/sites/CITEuropeIndependentTestingandControls","UatUrl":"","DevUrl":"","AccessGroups":"AMER :: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_AMER\nEMEA :: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_EMEA\nAPAC :: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_APAC\nGLOBAL :: SPSE | EMEA | SharePoint | CITEuropeIndependentTestingandControls | CIT_GLOBAL","AccessNote":"","BAUTeam":"","Description":"","SortOrder":100},{"Title":"CIB CIT Control Digitization","Category":"CCRM","ToolType":"SharePoint","Status":"UAT","Domain":"All","ProdUrl":"","UatUrl":"https://sharepoint.cib.echonet/sites/ComplianceCIBControlsTestingexecution/SitePages/Home.aspx","DevUrl":"","AccessGroups":"SPSE | EMEA | SharePoint | ComplianceCIBControlsTestingexecution | Compliance CIB Controls & Testing execution Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":110},{"Title":"L3 Scrutiny Report","Category":"Financial Security","ToolType":"Power BI","Status":"Prod","Domain":"AML","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/6-AML/L3/Canopy_Scrutiny_Report","UatUrl":"","DevUrl":"","AccessGroups":"EMEA Power BI CCRM L3 Scrutiny Report Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":120},{"Title":"SAR KPI Reporting","Category":"Financial Security","ToolType":"Power BI","Status":"Prod","Domain":"AML","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/AML_SAR/KPI%20SAR%20CBK%20FR%20L3","UatUrl":"","DevUrl":"","AccessGroups":"Power BI SAR_CBK Browsers PRD","AccessNote":"","BAUTeam":"CTB Data & Analytics","Description":"","SortOrder":130},{"Title":"CIB AML Dashboard","Category":"Financial Security","ToolType":"Power BI","Status":"Prod","Domain":"AML","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/CIB%20AML%20Dashboard/CIB%20AML_KPIs","UatUrl":"","DevUrl":"","AccessGroups":"Power BI CIB AML KPI ALL BL PROD","AccessNote":"","BAUTeam":"CTB Data & Analytics","Description":"","SortOrder":140},{"Title":"KYC Reporting","Category":"Financial Security","ToolType":"Power BI","Status":"Prod","Domain":"FS","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/KYC/CIB%20KYC%20KPIs","UatUrl":"","DevUrl":"","AccessGroups":"EMEA Power BI CIB CPL FS KYC Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":150},{"Title":"FS Reporting","Category":"Financial Security","ToolType":"Power BI","Status":"UAT","Domain":"FS","ProdUrl":"","UatUrl":"https://powerbi.dev.echonet/reports/powerbi/PROJECTS/EMEA/PBI_CIBCCRM/Financial%20Securities/FS%20Reporting","DevUrl":"","AccessGroups":"","AccessNote":"To be created once in Prod","BAUTeam":"","Description":"","SortOrder":160},{"Title":"AML DataGovernance Portal","Category":"Financial Security","ToolType":"SharePoint","Status":"Prod","Domain":"All","ProdUrl":"https://transactionmonitoring-data.cib.echonet/","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"Open to all — read only","BAUTeam":"","Description":"","SortOrder":170},{"Title":"KYC Local Add-Ons OnePager","Category":"Financial Security","ToolType":"SharePoint","Status":"Prod","Domain":"KYC","ProdUrl":"https://sharepoint.cib.echonet/sites/CIBKYCAddOns/SitePages/KycTable.aspx","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"Open to all — read-only mode","BAUTeam":"","Description":"","SortOrder":180},{"Title":"SAR Database Storage","Category":"Financial Security","ToolType":"SharePoint","Status":"Prod","Domain":"FS","ProdUrl":"https://sharepoint.cib.echonet/teams/SAR-Database-Storage/Lists/SAR%20DATABASE/Tiles.aspx","UatUrl":"","DevUrl":"","AccessGroups":"SPSE | EMEA | SharePoint | SAR-Database-Storage | SAR Database Storage Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":190},{"Title":"L3 Canopy Extract","Category":"Financial Security","ToolType":"SharePoint","Status":"Prod","Domain":"FS","ProdUrl":"https://sharepoint.cib.echonet/sites/L3CanopyExtract/default.aspx","UatUrl":"","DevUrl":"","AccessGroups":"SPSE | EMEA | SharePoint | L3CanopyExtract | L3CanopyExtract Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":200},{"Title":"FSI Vault","Category":"Financial Security","ToolType":"SharePoint","Status":"UAT","Domain":"FS","ProdUrl":"","UatUrl":"https://sharepoint.cib.echonet/sites/FSIVault/SitePages/Home.aspx","DevUrl":"","AccessGroups":"SPSE | EMEA | SharePoint | FSIVault | TMI Investigators","AccessNote":"","BAUTeam":"","Description":"","SortOrder":210},{"Title":"KYC Core Checklist","Category":"Financial Security","ToolType":"SharePoint","Status":"Dev","Domain":"KYC","ProdUrl":"","UatUrl":"","DevUrl":"https://sharepoint.cib.echonet/sites/CPLCIB_KYC_Core/SitePages/Home.aspx","AccessGroups":"SPSE | EMEA | SharePoint | CPLCIB_KYC_Core | CPLCIB_KYC_Core Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":220},{"Title":"Compliance Assessment Form","Category":"Financial Security","ToolType":"SharePoint","Status":"Dev","Domain":"KYC","ProdUrl":"","UatUrl":"","DevUrl":"https://sharepoint.cib.echonet/sites/KYCComplianceAssessment/default.aspx","AccessGroups":"SPSE | EMEA | SharePoint | KYCComplianceAssessment | KYCComplianceAssessment Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":230},{"Title":"Market Integrity Reporting","Category":"Market Integrity","ToolType":"Power BI","Status":"Prod","Domain":"Market Integrity","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/MI%20Reporting/MI%20Reporting","UatUrl":"","DevUrl":"","AccessGroups":"EMEA Power BI CCRM MARKET INTEGRITY Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":240},{"Title":"AMF Reporting","Category":"Market Integrity","ToolType":"Power BI","Status":"Prod","Domain":"Market Integrity","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/MI%20Reporting/AMF_Reporting","UatUrl":"","DevUrl":"","AccessGroups":"EMEA Power BI CCRM MI AMF Report Browsers PRD","AccessNote":"","BAUTeam":"","Description":"","SortOrder":250},{"Title":"COBALT Navigator","Category":"Market Integrity","ToolType":"Power BI","Status":"Prod","Domain":"Market Integrity","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/5-3C/COBALT%20Navigator","UatUrl":"","DevUrl":"","AccessGroups":"EMEA Power BI CCRM 3C Report Browsers PRD\nEMEA Power BI CCRM COBALT MGMT REPORT Browsers PRD\nEMEA Power BI CCRM SURVEILLANCE Browsers PRD","AccessNote":"","BAUTeam":"Record Keeping and CTB Data & Tool","Description":"","SortOrder":260},{"Title":"Control Room Chaperone","Category":"Market Integrity","ToolType":"SharePoint","Status":"Prod","Domain":"All","ProdUrl":"https://sharepoint.cib.echonet/sites/EMEAControlRoomChaperoneInteractionRequests/SitePages/Home.aspx","UatUrl":"","DevUrl":"","AccessGroups":"SPSE | EMEA | SharePoint | EMEAControlRoomChaperoneInteractionRequests | CPL Group\nSPSE | EMEA | SharePoint | EMEAControlRoomChaperoneInteractionRequests | Bankers Group","AccessNote":"","BAUTeam":"","Description":"","SortOrder":270},{"Title":"Data Governance – Sanctions","Category":"Data Governance","ToolType":"Power BI","Status":"Prod","Domain":"FS","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/Data%20Governance%20-%20Sanctions/SENTINEL%20CIB%20-%20Setup","UatUrl":"","DevUrl":"","AccessGroups":"Operational Stats Dashboard :: Power BI DG_SANTIONS_OPE Browsers Prod\nOther dashboards :: Power BI DG_SANTIONS Browsers Prod","AccessNote":"","BAUTeam":"","Description":"","SortOrder":280},{"Title":"CIB Project Reporting","Category":"Data & Tool","ToolType":"Power BI","Status":"Prod","Domain":"All","ProdUrl":"https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/7-CIB_CPL_PROJECT_MANAGEMENT/StatusReportingFR","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"TBD — as of today handled by the CTB Data & Tool team","BAUTeam":"","Description":"","SortOrder":290},{"Title":"CIB Project Reporting","Category":"Data & Tool","ToolType":"SharePoint","Status":"Prod","Domain":"All","ProdUrl":"https://sharepoint.cib.echonet/teams/CIBComplianceProjectReporting/SitePages/All%20COO%20Projects.aspx","UatUrl":"","DevUrl":"","AccessGroups":"CIBComplianceProjectReporting Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":300},{"Title":"Head Count Reporting","Category":"In Development","ToolType":"Power BI","Status":"Dev","Domain":"All","ProdUrl":"","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"To be created once in Prod","BAUTeam":"","Description":"","SortOrder":310},{"Title":"Recos PCA & Siap","Category":"In Development","ToolType":"Power BI","Status":"Dev","Domain":"All","ProdUrl":"","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"To be created once in Prod","BAUTeam":"","Description":"","SortOrder":320},{"Title":"CBK Memo & Siap","Category":"In Development","ToolType":"Power BI","Status":"Dev","Domain":"All","ProdUrl":"","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"To be created once in Prod","BAUTeam":"","Description":"","SortOrder":330},{"Title":"FSI Vault & Siap","Category":"In Development","ToolType":"Power BI","Status":"Dev","Domain":"All","ProdUrl":"","UatUrl":"","DevUrl":"","AccessGroups":"","AccessNote":"To be created once in Prod","BAUTeam":"","Description":"","SortOrder":340},{"Title":"Head Count Reporting Tool","Category":"In Development","ToolType":"SharePoint","Status":"Dev","Domain":"All","ProdUrl":"","UatUrl":"","DevUrl":"https://sharepoint.cib.echonet/sites/CPLCIBHCMonitoring/SitePages/Home.aspx","AccessGroups":"SPSE | EMEA | SharePoint | CPLCIBHCMonitoring | CPL CIB HC Monitoring Members","AccessNote":"","BAUTeam":"","Description":"","SortOrder":350}]};
+
+  /* ---------------------------------------------------------------
+     LIST DEFINITIONS  (column internal names must match the hub)
+     --------------------------------------------------------------- */
+  const LISTS = [
+    { title: 'Hub_Settings', description: 'Hub texts and links. Title = key, Value = value.', fields: [
+      { name: 'Value', type: 'Note' }
+    ] },
+    { title: 'Hub_Categories', description: 'Category tiles on the hub.', fields: [
+      { name: 'ShortTag', type: 'Text' },
+      { name: 'Description', type: 'Note' },
+      { name: 'IconName', type: 'Text' },
+      { name: 'SortOrder', type: 'Number' },
+      { name: 'IsActive', type: 'Boolean' }
+    ] },
+    { title: 'Hub_Tools', description: 'Every tool and report shown on the hub.', fields: [
+      { name: 'Category', type: 'Lookup', lookupList: 'Hub_Categories' },
+      { name: 'ToolType', type: 'Choice', choices: ['Power BI', 'SharePoint', 'Web App', 'Other'] },
+      { name: 'Status', type: 'Choice', choices: ['Prod', 'UAT', 'Dev'] },
+      { name: 'Domain', type: 'Text' },
+      { name: 'Description', type: 'Note' },
+      { name: 'ProdUrl', type: 'Note' },
+      { name: 'UatUrl', type: 'Note' },
+      { name: 'DevUrl', type: 'Note' },
+      { name: 'GuideUrl', type: 'Note' },
+      { name: 'AccessGroups', type: 'Note' },
+      { name: 'AccessNote', type: 'Text' },
+      { name: 'BAUTeam', type: 'Text' },
+      { name: 'Keywords', type: 'Text' },
+      { name: 'SortOrder', type: 'Number' },
+      { name: 'IsActive', type: 'Boolean' },
+      // Ownership and freshness, shown in "Get access" and on the tool page (all optional)
+      { name: 'ToolOwner', type: 'Text' },         // accountable owner
+      { name: 'SupportContact', type: 'Text' },    // support mailbox, or a ticket link
+      { name: 'RequestUrl', type: 'Note' },        // direct access request link (else AccessRequestUrl from Hub_Settings)
+      { name: 'LastVerified', type: 'DateTime' },  // when this catalogue entry was last checked
+      { name: 'DataRefreshed', type: 'Text' }      // when the report's data refreshes, e.g. "Daily 07:00 CET"
+    ] },
+    { title: 'Hub_Links', description: 'Useful links and extra header links.', fields: [
+      { name: 'LinkUrl', type: 'Note' },
+      { name: 'Description', type: 'Text' },
+      { name: 'IconName', type: 'Text' },
+      { name: 'Placement', type: 'Choice', choices: ['Useful links', 'Header'] },
+      { name: 'SortOrder', type: 'Number' },
+      { name: 'IsActive', type: 'Boolean' }
+    ] },
+    { title: 'Hub_Announcements', description: 'Latest updates shown on the hub.', fields: [
+      { name: 'Message', type: 'Note' },
+      { name: 'LinkUrl', type: 'Note' },
+      { name: 'PublishDate', type: 'DateTime' },
+      { name: 'ExpiryDate', type: 'DateTime' },
+      { name: 'IsActive', type: 'Boolean' }
+    ] },
+    { title: 'Hub_Roadmap', description: 'What is next for the hub.', fields: [
+      { name: 'Description', type: 'Note' },
+      { name: 'RoadmapStatus', type: 'Choice', choices: ['Planned', 'In progress', 'Live'] },
+      { name: 'IconName', type: 'Text' },
+      { name: 'DataSource', type: 'Text' },
+      { name: 'SortOrder', type: 'Number' },
+      { name: 'IsActive', type: 'Boolean' }
+    ] },
+    // Admin only: "Lock Dev/UAT links" limits this list to the site owners and the admin group.
+    { title: 'Hub_Environments', description: 'Admin only: Dev and UAT links for each tool. Only site owners and Compliance Hub Admins can open it.', fields: [
+      { name: 'Tool', type: 'Lookup', lookupList: 'Hub_Tools' },
+      { name: 'UatUrl', type: 'Note' },
+      { name: 'DevUrl', type: 'Note' }
+    ] }
+  ];
+
+  // Same group name as adminGroupNames in the hub's CONFIG
+  const ADMIN_GROUP = 'Compliance Hub Admins';
+  const ENV_LIST = 'Hub_Environments';
+
+  /* ---------------------------------------------------------------
+     STARTER DATA
+     --------------------------------------------------------------- */
+  const STARTER_SETTINGS = [
+    ['HubName', 'Compliance CIB TSS Data & Tooling'],
+    ['HubTagline', 'Tools & Reporting Hub'],
+    ['HeroEyebrow', 'Compliance CIB · Transversal Services and Solutions'],
+    ['HeroTitle', 'Every tool and report.'],
+    ['HeroHighlight', 'One front door.'],
+    ['HeroText', 'Open Power BI reports and SharePoint tools, see what’s live, in UAT or in development, and copy the exact MyIAM group you need for access.'],
+    ['QuickFilters', 'AML, KYC, RCSA, HI, CIT, SAR, Sanctions'],
+    ['LlmChatUrl', '[PASTE LLM@CIB CHAT URL]'],
+    ['LlmChatTitle', 'LLM@CIB Chat'],
+    ['PromptLibraryUrl', '[PASTE ALL PROMPTS SITE PAGE URL]'],
+    ['PromptLibraryTitle', 'Prompt Library'],
+    ['PromptLibraryText', 'Ready-to-use AI prompts for compliance work, written and tested by the team. Browse, copy and reuse.'],
+    ['DefaultTeam', 'CTB Data & Tool'],
+    ['SupportText', 'For any questions or access requests, please contact the CTB Data & Tool team.'],
+    ['SupportEmail', ''],
+    ['AccessRequestUrl', ''],
+    ['CatalogueSteward', 'To be agreed'],
+    ['FooterText', 'Compliance CIB Transversal Services and Solutions (Tools/Reporting)'],
+    ['AccessText', 'Access rights are managed in MyIAM']
+  ];
+
+  // Keys added in the Dec 2026 update. "Create lists" adds them to an existing Hub_Settings list if they are missing.
+  const NEW_SETTING_KEYS = ['LlmChatUrl', 'LlmChatTitle', 'CatalogueSteward'];
+
+  // Useful links added in the Dec 2026 update. "Create lists" adds any that are missing (matched by Title).
+  // Paste each address into the LinkUrl column of Hub_Links. Until then the hub shows "Link coming soon".
+  const STARTER_LINKS = [
+    { Title: 'Jira', LinkUrl: '', Description: 'Project and issue tracking', IconName: 'kanban', Placement: 'Useful links', SortOrder: 200 },
+    { Title: 'ServiceNow', LinkUrl: '', Description: 'IT tickets and service requests', IconName: 'ticket', Placement: 'Useful links', SortOrder: 210 },
+    { Title: 'MyCompanion', LinkUrl: '', Description: '', IconName: 'users', Placement: 'Useful links', SortOrder: 220 }
+  ];
+
+  const STARTER_ROADMAP = [
+    ['Ask the Hub', 'Ask in plain words, such as “which report shows SAR KPIs?”, and get the tool plus the MyIAM group to request.', 'sparkle', 'Could draw on: an approved internal AI service'],
+    ['Access tracker', 'See which tools you can already open, and follow your pending MyIAM requests in one list.', 'key', 'Could draw on: MyIAM, integration to confirm'],
+    ['Data freshness', 'Show when each Power BI report last refreshed and when the next refresh runs.', 'refresh', 'Could draw on: Power BI Report Server REST API'],
+    ['Release notes', 'Release notes for every tool, plus a feed of what moved from UAT to Prod and when.', 'megaphone', 'Could draw on: a SharePoint list'],
+    ['Guides & training', 'User guides, short walkthroughs and FAQs on each tool page.', 'book', 'Could draw on: a SharePoint document library'],
+    ['Request a tool', 'Send a new reporting need to the CTB Data & Tool team and follow it through Dev, UAT and Prod.', 'plus', 'Could draw on: a SharePoint list with approvals'],
+    ['Usage insights', 'See which tools each team opens most, to decide what to build, improve or retire next.', 'activity', 'Could draw on: report server and SharePoint usage logs']
+  ];
+
+  /* ---------------------------------------------------------------
+     REST HELPERS
+     --------------------------------------------------------------- */
+  const siteUrl = (window._spPageContextInfo && window._spPageContextInfo.webAbsoluteUrl || '').replace(/\/+$/, '');
+  const logBox = document.getElementById('hubsetup-log');
+  let requestDigest = '';
+
+  function log(message) { logBox.textContent += '\n' + message; logBox.scrollTop = logBox.scrollHeight; }
+  function listPath(title) { return "/_api/web/lists/getbytitle('" + encodeURIComponent(title) + "')"; }
+  function xmlEscape(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+  function callApi(method, path, body, extraHeaders) {
+    const headers = { Accept: 'application/json;odata=verbose' };
+    if (method !== 'GET') { headers['Content-Type'] = 'application/json;odata=verbose'; headers['X-RequestDigest'] = requestDigest; }
+    Object.keys(extraHeaders || {}).forEach(function (key) { headers[key] = extraHeaders[key]; });
+    return fetch(siteUrl + path, { method: method, credentials: 'same-origin', headers: headers, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        if (r.status === 404) return null;
+        if (!r.ok) return r.text().then(function (t) { throw new Error(method + ' ' + path + ' → HTTP ' + r.status + ' ' + t.slice(0, 300)); });
+        return r.status === 204 ? {} : r.json().then(function (j) { return j.d; });
+      });
+  }
+
+  function getDigest() {
+    return callApi('POST', '/_api/contextinfo').then(function (d) { requestDigest = d.GetContextWebInformation.FormDigestValue; });
+  }
+
+  // Changes some columns of one item and keeps the others as they are
+  function updateItem(listTitle, id, entityType, values) {
+    return callApi('POST', listPath(listTitle) + '/items(' + id + ')', Object.assign({ __metadata: { type: entityType } }, values), { 'X-HTTP-Method': 'MERGE', 'IF-MATCH': '*' });
+  }
+
+  function fieldSchemaXml(field, lookupListId) {
+    const base = 'DisplayName="' + field.name + '" Name="' + field.name + '" StaticName="' + field.name + '"';
+    switch (field.type) {
+      case 'Note': return '<Field Type="Note" ' + base + ' NumLines="4" RichText="FALSE" />';
+      case 'Text': return '<Field Type="Text" ' + base + ' MaxLength="255" />';
+      case 'Number': return '<Field Type="Number" ' + base + ' Decimals="0"><Default>100</Default></Field>';
+      case 'Boolean': return '<Field Type="Boolean" ' + base + '><Default>1</Default></Field>';
+      case 'DateTime': return '<Field Type="DateTime" ' + base + ' Format="DateOnly" />';
+      case 'Choice': return '<Field Type="Choice" ' + base + ' Format="Dropdown"><Default>' + xmlEscape(field.choices[0]) + '</Default><CHOICES>' +
+        field.choices.map(function (c) { return '<CHOICE>' + xmlEscape(c) + '</CHOICE>'; }).join('') + '</CHOICES></Field>';
+      case 'Lookup': return '<Field Type="Lookup" ' + base + ' List="{' + lookupListId + '}" ShowField="Title" />';
+    }
+  }
+
+  function ensureList(definition) {
+    return callApi('GET', listPath(definition.title) + '?$select=Id').then(function (existing) {
+      if (existing) { log('• ' + definition.title + ' already exists'); return; }
+      log('+ Creating list ' + definition.title);
+      return callApi('POST', '/_api/web/lists', { __metadata: { type: 'SP.List' }, BaseTemplate: 100, Title: definition.title, Description: definition.description, ContentTypesEnabled: false });
+    });
+  }
+
+  function ensureField(listTitle, field) {
+    return callApi('GET', listPath(listTitle) + "/fields/getbyinternalnameortitle('" + field.name + "')?$select=InternalName").then(function (existing) {
+      if (existing) { log('    · column ' + field.name + ' already exists'); return; }
+      const lookupId = field.lookupList
+        ? callApi('GET', listPath(field.lookupList) + '?$select=Id').then(function (l) { return l.Id; })
+        : Promise.resolve('');
+      return lookupId.then(function (id) {
+        return callApi('POST', listPath(listTitle) + '/fields/createfieldasxml', {
+          parameters: { __metadata: { type: 'SP.XmlSchemaFieldCreationInformation' }, SchemaXml: fieldSchemaXml(field, id), Options: 8 | 16 }
+        });
+      }).then(function (created) {
+        const internalName = created && created.InternalName;
+        log('    + column ' + field.name + (internalName && internalName !== field.name ? '   ⚠ SharePoint named it "' + internalName + '". Rename needed, see guide.' : ''));
+      });
+    });
+  }
+
+  function runInOrder(items, task) {
+    return items.reduce(function (chain, item) { return chain.then(function () { return task(item); }); }, Promise.resolve());
+  }
+
+  function addItems(listTitle, rows) {
+    return callApi('GET', listPath(listTitle) + '?$select=ItemCount,ListItemEntityTypeFullName').then(function (list) {
+      if (list.ItemCount > 0) { log('• ' + listTitle + ' already has items, starter data skipped'); return; }
+      log('+ Adding ' + rows.length + ' starter items to ' + listTitle);
+      return runInOrder(rows, function (row) {
+        return callApi('POST', listPath(listTitle) + '/items', Object.assign({ __metadata: { type: list.ListItemEntityTypeFullName } }, row));
+      });
+    });
+  }
+
+  function loadStarterData() {
+    return addItems('Hub_Settings', STARTER_SETTINGS.map(function (s) { return { Title: s[0], Value: s[1] }; }))
+      .then(function () { return addItems('Hub_Categories', SEED.categories.map(function (c) { return Object.assign({ IsActive: true }, c); })); })
+      .then(function () { return callApi('GET', listPath('Hub_Categories') + '/items?$select=Id,Title&$top=500'); })
+      .then(function (categories) {
+        const idByName = {};
+        categories.results.forEach(function (c) { idByName[c.Title] = c.Id; });
+        return addItems('Hub_Tools', SEED.tools.map(function (t) {
+          const row = Object.assign({ IsActive: true }, t);
+          row.CategoryId = idByName[t.Category] || null;
+          delete row.Category;
+          return row;
+        }));
+      })
+      .then(function () { return addItems('Hub_Roadmap', STARTER_ROADMAP.map(function (r, i) { return { Title: r[0], Description: r[1], IconName: r[2], DataSource: r[3], RoadmapStatus: 'Planned', SortOrder: (i + 1) * 10, IsActive: true }; })); })
+      .then(function () { return addItems('Hub_Announcements', [{ Title: 'Welcome to the new Compliance Hub', Message: 'Every tool, report and MyIAM access group in one place.', PublishDate: new Date().toISOString(), IsActive: true }]); });
+  }
+
+  // Adds the new settings keys to an existing Hub_Settings list. Values you already have are never changed.
+  function addMissingSettings() {
+    return callApi('GET', listPath('Hub_Settings') + '/items?$select=Title&$top=500').then(function (data) {
+      const existing = (data && data.results || []).map(function (item) { return (item.Title || '').trim(); });
+      if (!existing.length) return;   // empty list: the starter data adds every key
+      const missing = STARTER_SETTINGS.filter(function (s) { return NEW_SETTING_KEYS.indexOf(s[0]) !== -1 && existing.indexOf(s[0]) === -1; });
+      if (!missing.length) { log('• Hub_Settings already has the new keys'); return; }
+      return callApi('GET', listPath('Hub_Settings') + '?$select=ListItemEntityTypeFullName').then(function (list) {
+        return runInOrder(missing, function (s) {
+          log('+ Adding setting ' + s[0]);
+          return callApi('POST', listPath('Hub_Settings') + '/items', { __metadata: { type: list.ListItemEntityTypeFullName }, Title: s[0], Value: s[1] });
+        });
+      });
+    });
+  }
+
+  // Adds the new useful links to Hub_Links if they are not there yet. Existing links are never changed.
+  function addMissingLinks() {
+    return callApi('GET', listPath('Hub_Links') + '/items?$select=Title&$top=500').then(function (data) {
+      const existing = (data && data.results || []).map(function (item) { return (item.Title || '').trim().toLowerCase(); });
+      const missing = STARTER_LINKS.filter(function (l) { return existing.indexOf(l.Title.toLowerCase()) === -1; });
+      if (!missing.length) { log('• Hub_Links already has Jira, ServiceNow and MyCompanion'); return; }
+      return callApi('GET', listPath('Hub_Links') + '?$select=ListItemEntityTypeFullName').then(function (list) {
+        return runInOrder(missing, function (l) {
+          log('+ Adding useful link ' + l.Title + ' (paste its address into LinkUrl later)');
+          return callApi('POST', listPath('Hub_Links') + '/items', Object.assign({ __metadata: { type: list.ListItemEntityTypeFullName }, IsActive: true }, l));
+        });
+      });
+    });
+  }
+
+  function runSetup() {
+    const buttons = [document.getElementById('hubsetup-run'), document.getElementById('hubsetup-lock')];
+    if (!siteUrl) { log('✗ This page is not running inside SharePoint. Put it in a Content Editor Web Part on your hub site.'); return; }
+    buttons.forEach(function (b) { b.disabled = true; });
+    logBox.textContent = 'Site: ' + siteUrl;
+    getDigest()
+      .then(function () { return runInOrder(LISTS, function (def) { return ensureList(def).then(function () { return runInOrder(def.fields, function (f) { return ensureField(def.title, f); }); }); }); })
+      .then(function () { return document.getElementById('hubsetup-seed').checked ? loadStarterData() : null; })
+      .then(addMissingSettings)
+      .then(addMissingLinks)
+      .then(function () { log('\n✓ All done. Next: click "Lock Dev/UAT links" below. Then open the hub page and refresh it.'); })
+      .catch(function (error) { log('\n✗ Stopped: ' + error.message + '\nFix the problem above and click the button again (finished steps are skipped).'); })
+      .then(function () { buttons.forEach(function (b) { b.disabled = false; }); });
+  }
+
+  /* ---------------------------------------------------------------
+     LOCK DEV/UAT LINKS
+     1. Hub_Environments gets its own permissions: the site owners
+        (Full Control) and the admin group (Edit, or Contribute).
+        Visitors and members can no longer open this one list.
+        Site collection administrators always keep access.
+     2. Only then are the Dev/UAT links copied into it, and cleared
+        from Hub_Tools (which every visitor can read).
+     --------------------------------------------------------------- */
+  function lockEnvironmentList() {
+    const envDef = LISTS.filter(function (l) { return l.title === ENV_LIST; })[0];
+    return ensureList(envDef)
+      .then(function () { return runInOrder(envDef.fields, function (f) { return ensureField(ENV_LIST, f); }); })
+      .then(function () { return callApi('GET', listPath(ENV_LIST) + '?$select=HasUniqueRoleAssignments'); })
+      .then(function (list) {
+        if (list && list.HasUniqueRoleAssignments) { log('• ' + ENV_LIST + ' already has its own permissions'); return; }
+        log('+ Giving ' + ENV_LIST + ' its own permissions (visitors and members removed)');
+        return callApi('POST', listPath(ENV_LIST) + '/breakroleinheritance(copyRoleAssignments=false,clearSubscopes=true)');
+      })
+      .then(function () {
+        return Promise.all([
+          callApi('GET', '/_api/web/associatedownergroup?$select=Id,Title'),
+          callApi('GET', "/_api/web/sitegroups/getbyname('" + encodeURIComponent(ADMIN_GROUP) + "')?$select=Id,Title"),
+          callApi('GET', '/_api/web/roledefinitions/getbytype(5)?$select=Id,Name'),   // Full Control
+          callApi('GET', '/_api/web/roledefinitions/getbytype(6)?$select=Id,Name')    // Edit, or Contribute if Edit does not exist
+            .then(function (edit) { return edit || callApi('GET', '/_api/web/roledefinitions/getbytype(3)?$select=Id,Name'); })
+        ]);
+      })
+      .then(function (r) {
+        const owners = r[0], admins = r[1], fullControl = r[2], edit = r[3];
+        const grants = [];
+        if (owners && owners.Id && fullControl) grants.push([owners, fullControl]);
+        else log('  ⚠ No site owners group found. Site collection administrators keep access.');
+        if (admins && admins.Id && edit) grants.push([admins, edit]);
+        else log('  ⚠ Group "' + ADMIN_GROUP + '" not found. Create it (see the setup guide), then click this button again.');
+        return runInOrder(grants, function (g) {
+          log('  + ' + g[0].Title + ': ' + g[1].Name);
+          return callApi('POST', listPath(ENV_LIST) + '/roleassignments/addroleassignment(principalid=' + g[0].Id + ',roledefid=' + g[1].Id + ')');
+        });
+      })
+      .then(function () { return callApi('GET', listPath(ENV_LIST) + '?$select=HasUniqueRoleAssignments'); })
+      .then(function (list) {
+        if (!list || !list.HasUniqueRoleAssignments) throw new Error(ENV_LIST + ' still uses the site permissions, so no link was moved.');
+        log('✓ ' + ENV_LIST + ' is locked');
+      });
+  }
+
+  function moveDevUatLinks() {
+    return Promise.all([
+      callApi('GET', listPath(ENV_LIST) + '?$select=ListItemEntityTypeFullName'),
+      callApi('GET', listPath('Hub_Tools') + '?$select=ListItemEntityTypeFullName'),
+      callApi('GET', listPath(ENV_LIST) + '/items?$select=Id,Tool/Id,UatUrl,DevUrl&$expand=Tool&$top=5000'),
+      // If Hub_Tools no longer has the old UatUrl / DevUrl columns, there is nothing to move
+      callApi('GET', listPath('Hub_Tools') + '/items?$select=Id,Title,UatUrl,DevUrl&$top=5000').catch(function () { return { results: [] }; })
+    ]).then(function (r) {
+      const envType = r[0].ListItemEntityTypeFullName;
+      const toolType = r[1].ListItemEntityTypeFullName;
+      const envByTool = {};
+      (r[2] && r[2].results || []).forEach(function (e) { if (e.Tool && e.Tool.Id) envByTool[e.Tool.Id] = e; });
+      const tools = (r[3] && r[3].results || []).filter(function (t) { return (t.UatUrl || '').trim() || (t.DevUrl || '').trim(); });
+      if (!tools.length) { log('• No Dev/UAT links left in Hub_Tools'); return; }
+      log('+ Moving the Dev/UAT links of ' + tools.length + ' tools');
+      return runInOrder(tools, function (t) {
+        const uat = (t.UatUrl || '').trim();
+        const dev = (t.DevUrl || '').trim();
+        const existing = envByTool[t.Id];
+        const save = existing
+          ? updateItem(ENV_LIST, existing.Id, envType, { UatUrl: uat || existing.UatUrl || '', DevUrl: dev || existing.DevUrl || '' })
+          : callApi('POST', listPath(ENV_LIST) + '/items', { __metadata: { type: envType }, Title: t.Title, ToolId: t.Id, UatUrl: uat, DevUrl: dev });
+        return save
+          .then(function () { return updateItem('Hub_Tools', t.Id, toolType, { UatUrl: '', DevUrl: '' }); })
+          .then(function () { log('    · ' + t.Title); });
+      });
+    });
+  }
+
+  function runLock() {
+    const buttons = [document.getElementById('hubsetup-run'), document.getElementById('hubsetup-lock')];
+    if (!siteUrl) { log('✗ This page is not running inside SharePoint. Put it in a Content Editor Web Part on your hub site.'); return; }
+    buttons.forEach(function (b) { b.disabled = true; });
+    logBox.textContent = 'Site: ' + siteUrl + '\nLocking Dev/UAT links…';
+    getDigest()
+      .then(lockEnvironmentList)   // lock first, so the links never sit in an open list
+      .then(moveDevUatLinks)
+      .then(function () { log('\n✓ Done. Dev and UAT links can now only be read by the site owners and ' + ADMIN_GROUP + '. Open the hub as an admin: the orange bar should show no ⚠ warning.'); })
+      .catch(function (error) { log('\n✗ Stopped: ' + error.message + '\nFix the problem above and click the button again (finished steps are skipped).'); })
+      .then(function () { buttons.forEach(function (b) { b.disabled = false; }); });
+  }
+
+  document.getElementById('hubsetup-run').addEventListener('click', runSetup);
+  document.getElementById('hubsetup-lock').addEventListener('click', runLock);
+})();
+</script>
