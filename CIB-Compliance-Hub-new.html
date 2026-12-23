@@ -1,0 +1,2488 @@
+<!--
+  =====================================================================
+  COMPLIANCE CIB · TOOLS & REPORTING HUB   (list-driven version)
+  =====================================================================
+  One file: HTML + CSS + plain JavaScript. No frameworks, no build step.
+
+  HOW IT WORKS
+    Everything you see (tools, links, categories, texts, the LLM@CIB Chat and
+    Prompt Library links, announcements, "What's next") is read from SharePoint
+    lists when the page opens. To change the hub, edit the lists. You never
+    edit this file for content. Dev and UAT links live in Hub_Environments,
+    a list that only admins can open.
+
+  DEPLOY (SharePoint Server)
+    1. Upload this file to Site Assets.
+    2. On a site page, add a Content Editor Web Part.
+    3. Edit Web Part > Content Link > paste the URL of this file > OK.
+    Full steps and the list columns are in the setup guide.
+
+  THE ONLY THINGS YOU MAY WANT TO CHANGE HERE
+    CONFIG at the top of the script: list names, the admin group name,
+    and (optional) a different site URL for the lists.
+
+  PREVIEW ON YOUR PC
+    Open this file in a browser: it shows demo data. Add to the address:
+      ?admin                  the admin view
+      ?theme=dark             dark mode (or click the moon button, top right)
+      ?simulate=unconfirmed   tools with a missing or invalid status
+      ?simulate=empty         an empty directory
+      ?simulate=unavailable   a directory that could not be loaded
+    Switches can be combined, e.g. ?admin&theme=dark
+
+  Everything is scoped under #cibhub, so nothing leaks into the SharePoint page.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+/* ---------- Base (scoped) ---------- */
+body:has(> #cibhub){margin:0;background:#F3F7F5}
+#cibhub{container-type:inline-size;font-family:Inter,'Segoe UI',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;color:#0E1F18;background:#F3F7F5;text-align:left;-webkit-font-smoothing:antialiased}
+#cibhub *,#cibhub *::before,#cibhub *::after{box-sizing:border-box}
+#cibhub [hidden]{display:none !important}
+#cibhub h1,#cibhub h2,#cibhub h3,#cibhub h4{margin:0;color:inherit;font-family:inherit;font-size:inherit;font-weight:600;letter-spacing:normal;text-transform:none}
+#cibhub p,#cibhub ol,#cibhub ul,#cibhub dl,#cibhub dd,#cibhub dt,#cibhub li{margin:0;line-height:inherit;font-size:inherit;color:inherit}
+#cibhub ol,#cibhub ul{padding:0;list-style:none}
+#cibhub a{color:#007A47}
+#cibhub a:hover{color:#00603A}
+#cibhub button{min-width:0;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;line-height:inherit;letter-spacing:inherit;text-transform:none;text-align:inherit;cursor:pointer}
+#cibhub input{font:inherit;margin:0}
+#cibhub input[type=search]{-webkit-appearance:none;appearance:none}
+#cibhub code{font-family:'JetBrains Mono',Consolas,monospace;font-size:inherit;background:none;padding:0;color:inherit}
+#cibhub svg{flex:none}
+#cibhub :focus-visible{outline:2px solid #008D52;outline-offset:2px}
+#cibhub .ch-dk :focus-visible{outline-color:#5CE0A0}
+#cibhub .ch-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#cibhub .ch-contents{display:contents}
+#cibhub .ch-wrap{max-width:1280px;margin-left:auto;margin-right:auto;padding-left:32px;padding-right:32px;padding-left:clamp(20px,3cqi,32px);padding-right:clamp(20px,3cqi,32px)}
+
+/* ---------- Dark band + header ---------- */
+#cibhub .ch-band{position:relative;overflow:hidden;background-color:#05261B;color:#F2FBF6;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:56px 56px}
+#cibhub .ch-orbits{position:absolute;top:10px;right:-190px;width:860px;height:860px;pointer-events:none}
+#cibhub.ch-is-tool .ch-orbits{top:-250px;right:-230px;width:760px;height:760px}
+#cibhub .ch-orb{transform-box:view-box;transform-origin:400px 400px;animation:chSpin 70s linear infinite}
+#cibhub .ch-orb.r{animation-duration:110s;animation-direction:reverse}
+#cibhub .ch-orb.s{animation-duration:150s}
+#cibhub .ch-header{position:relative;z-index:2;border-bottom:1px solid rgba(255,255,255,.08)}
+#cibhub .ch-header-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding-top:14px;padding-bottom:14px}
+#cibhub .ch-brand{display:flex;align-items:center;gap:14px;color:#F2FBF6;text-decoration:none}
+#cibhub .ch-brand:hover{color:#F2FBF6}
+#cibhub .ch-logo{width:120px;height:44px;border-radius:10px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;color:#4E635A;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#cibhub .ch-logo img{display:block;max-width:100%;max-height:100%;object-fit:contain;padding:4px 8px;border:0}
+#cibhub .ch-logo-ph{display:none}
+#cibhub .ch-logo.ch-logo-missing .ch-logo-ph{display:inline}
+#cibhub .ch-brand-text{display:flex;flex-direction:column;line-height:1.2}
+#cibhub .ch-brand-name{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:17px;font-weight:600;letter-spacing:-.01em}
+#cibhub .ch-brand-sub{font-size:12.5px;color:#A9C7BA}
+#cibhub .ch-navs{display:flex;flex-wrap:wrap;gap:2px;flex:1 1 auto}
+#cibhub .ch-nav{display:inline-flex;flex:none;align-items:center;height:44px;padding:0 14px;border-radius:12px;color:#A9C7BA;text-decoration:none;font-size:14.5px;font-weight:500;white-space:nowrap;transition:background-color .2s,color .2s}
+#cibhub .ch-nav:hover{color:#F2FBF6;background:rgba(255,255,255,.07)}
+#cibhub .ch-nav.on{color:#F2FBF6;background:rgba(92,224,160,.14)}
+#cibhub .ch-head-actions{display:flex;align-items:center;gap:8px}
+#cibhub .ch-ibtn{width:44px;height:44px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#D6EBE1;transition:background-color .2s,border-color .2s}
+#cibhub .ch-ibtn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26);color:#F2FBF6}
+#cibhub .ch-ibtn.round{border-radius:999px}
+
+/* ---------- Home hero ---------- */
+#cibhub .ch-hero{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:flex-end;gap:48px;padding-top:64px;padding-bottom:172px}
+#cibhub .ch-hero-main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px}
+#cibhub .ch-eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5CE0A0}
+#cibhub .ch-live{position:relative;display:inline-block;width:8px;height:8px;border-radius:50%;background:#5CE0A0;flex:none}
+#cibhub .ch-live::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;background:#5CE0A0;animation:chPing 2.4s cubic-bezier(0,0,.2,1) infinite}
+#cibhub .ch-h1{max-width:800px;font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:58px;font-size:clamp(40px,4.6cqi,66px);font-weight:600;line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+#cibhub .ch-h1 span{color:#5CE0A0}
+#cibhub .ch-lead{max-width:620px;font-size:18px;line-height:1.55;color:#A9C7BA}
+#cibhub .ch-sbar{max-width:680px;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 18px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#5CE0A0;transition:border-color .2s,box-shadow .2s,background-color .2s}
+#cibhub .ch-sbar:focus-within{border-color:#5CE0A0;background:rgba(255,255,255,.1);box-shadow:0 0 0 4px rgba(92,224,160,.16)}
+#cibhub .ch-sbar input{flex:1;min-width:0;height:48px;padding:0;border:0;outline:none;background:transparent;color:#F2FBF6;font-size:17px;box-shadow:none}
+#cibhub .ch-sbar input::placeholder{color:#86A99A;opacity:1}
+#cibhub .ch-kbd{font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;color:#A9C7BA;border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;border-radius:7px;padding:3px 7px;white-space:nowrap}
+#cibhub .ch-btn-mint{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:13px;border:0;background:#5CE0A0;color:#04261B;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .2s}
+#cibhub .ch-btn-mint:hover{background:#86EBBA;color:#04261B}
+#cibhub .ch-btn-mint.sm{height:44px}
+#cibhub .ch-quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#cibhub .ch-quick-label{margin-right:4px;font-size:13px;color:#86A99A}
+#cibhub .ch-qchip{display:inline-flex;align-items:center;height:40px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:#D6EBE1;font-size:13.5px;font-weight:500;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-qchip:hover{border-color:#5CE0A0;background:rgba(92,224,160,.1);color:#F2FBF6}
+#cibhub .ch-pulse{flex:1 1 340px;max-width:460px;display:flex;flex-direction:column;gap:18px;padding:24px;border-radius:22px;background:rgba(8,48,34,.72);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+#cibhub .ch-pulse-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cibhub .ch-label-mint{font-family:'JetBrains Mono',Consolas,monospace;font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#5CE0A0}
+#cibhub .ch-pulse-note{font-size:12px;color:#86A99A}
+#cibhub .ch-pulse-big{display:flex;align-items:flex-end;gap:14px}
+#cibhub .ch-pulse-num{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:76px;font-weight:600;line-height:.86;letter-spacing:-.05em}
+#cibhub .ch-pulse-cap{padding-bottom:2px;font-size:15px;line-height:1.35;color:#A9C7BA}
+#cibhub .ch-lifebar{display:flex;gap:4px;height:12px}
+#cibhub .ch-lifebar span{border-radius:999px}
+#cibhub .ch-seg-prod{background:#5CE0A0}
+#cibhub .ch-seg-uat{background:repeating-linear-gradient(135deg,#F6B44B 0 3px,rgba(246,180,75,.35) 3px 6px)}
+#cibhub .ch-seg-dev{box-shadow:inset 0 0 0 1.5px #9DB7DD}
+#cibhub .ch-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#cibhub .ch-leg{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border-radius:13px;border:1px solid rgba(255,255,255,.09);background:transparent;color:#F2FBF6;text-align:left;transition:background-color .2s,border-color .2s}
+#cibhub .ch-leg:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.24)}
+#cibhub .ch-leg-k{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#A9C7BA}
+#cibhub .ch-leg-v{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:24px;font-weight:600;line-height:1.1}
+#cibhub .ch-rule{height:1px;background:rgba(255,255,255,.1)}
+#cibhub .ch-trows{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-trow{width:100%;display:grid;grid-template-columns:18px 120px minmax(0,1fr) 28px;align-items:center;gap:10px;min-height:32px;border-radius:8px;background:transparent;color:#D6EBE1;font-size:13.5px;text-align:left}
+#cibhub .ch-trow:hover{color:#F2FBF6}
+#cibhub .ch-trow svg{color:#5CE0A0}
+#cibhub .ch-trow-track{display:block;height:6px;border-radius:999px;background:rgba(255,255,255,.1)}
+#cibhub .ch-trow-fill{display:block;height:100%;border-radius:999px;background:#5CE0A0}
+#cibhub .ch-trow-n{font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;text-align:right}
+
+/* ---------- Status dots and chips ---------- */
+#cibhub .ch-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+#cibhub .ch-dot-prod{background:#0F9D58}
+#cibhub .ch-dot-uat{background:linear-gradient(90deg,#E08A00 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #E08A00}
+#cibhub .ch-dot-dev{box-shadow:inset 0 0 0 2px #4A6FA5}
+#cibhub .ch-dk .ch-dot-prod{background:#5CE0A0}
+#cibhub .ch-dk .ch-dot-uat{background:linear-gradient(90deg,#F6B44B 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #F6B44B}
+#cibhub .ch-dk .ch-dot-dev{box-shadow:inset 0 0 0 2px #9DB7DD}
+#cibhub .ch-st{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
+#cibhub .ch-st::before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
+#cibhub .ch-st-prod{background:#E3F4EA;color:#0B6B3E}
+#cibhub .ch-st-prod::before{background:#0F9D58}
+#cibhub .ch-st-uat{background:#FFF0D6;color:#8A4B00}
+#cibhub .ch-st-uat::before{background:linear-gradient(90deg,#E08A00 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #E08A00}
+#cibhub .ch-st-dev{background:#E7EEF8;color:#2C4A70}
+#cibhub .ch-st-dev::before{box-shadow:inset 0 0 0 2px #4A6FA5}
+#cibhub .ch-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:#EEF3F1;color:#33463E;font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+#cibhub .ch-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+
+/* ---------- Category tiles ---------- */
+#cibhub .ch-tiles{position:relative;z-index:3;margin-top:-124px}
+#cibhub .ch-tiles-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px}
+#cibhub .ch-tile{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px 16px 14px;border-radius:18px;color:#0E1F18;text-align:left;background:#FFFFFF;border:1px solid #DDE7E2;box-shadow:0 1px 0 rgba(5,38,27,.04),0 14px 34px -20px rgba(5,38,27,.32);transition:transform .25s,box-shadow .25s,border-color .25s}
+#cibhub .ch-tile:hover{transform:translateY(-3px);border-color:#B9D3C6;box-shadow:0 1px 0 rgba(5,38,27,.04),0 22px 42px -20px rgba(5,38,27,.38)}
+#cibhub .ch-tile.on{border-color:#008D52;box-shadow:0 0 0 3px rgba(0,141,82,.2),0 22px 42px -20px rgba(5,38,27,.38)}
+#cibhub .ch-tile-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#cibhub .ch-tile-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#E6F4EC;color:#007A47;transition:background-color .25s,color .25s}
+#cibhub .ch-tile.on .ch-tile-ic{background:#008D52;color:#FFFFFF}
+#cibhub .ch-tile-n{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:30px;font-weight:600;line-height:1;letter-spacing:-.04em}
+#cibhub .ch-tile-name{font-size:15px;font-weight:600;line-height:1.25}
+#cibhub .ch-tile-sub{font-size:12.5px;line-height:1.45;color:#4E635A}
+#cibhub .ch-tile-line{margin-top:auto;padding-top:10px;border-top:1px solid #E3ECE7;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.02em;color:#2E5A45}
+
+/* ---------- Sections ---------- */
+#cibhub .ch-section{display:flex;flex-direction:column;gap:20px;padding-top:64px;padding-bottom:8px}
+#cibhub .ch-sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+#cibhub .ch-sec-titles{display:flex;flex-direction:column;gap:8px;max-width:760px}
+#cibhub .ch-kicker{font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#007A47}
+#cibhub .ch-dk .ch-kicker{color:#5CE0A0;font-weight:500}
+#cibhub .ch-h2{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:36px;font-weight:600;line-height:1.1;letter-spacing:-.025em}
+#cibhub .ch-h2.lg{font-size:40px;letter-spacing:-.03em}
+#cibhub .ch-sec-lead{font-size:15px;color:#4E635A}
+#cibhub .ch-sec-lead.lg{font-size:16px}
+#cibhub .ch-dk .ch-sec-lead{color:#A9C7BA}
+#cibhub .ch-count{padding:6px 12px;border-radius:999px;background:#E4EDE8;color:#33463E;font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px}
+
+/* ---------- Toolbar ---------- */
+#cibhub .ch-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+#cibhub .ch-field{flex:1 1 240px;max-width:380px;display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;background:#FFFFFF;border:1px solid #D3E0D9;color:#5E7269;transition:border-color .2s,box-shadow .2s}
+#cibhub .ch-field:focus-within{border-color:#008D52;box-shadow:0 0 0 3px rgba(0,141,82,.16)}
+#cibhub .ch-field input{flex:1;min-width:0;height:40px;padding:0;border:0;outline:none;background:transparent;color:#0E1F18;font-size:14px;box-shadow:none}
+#cibhub .ch-field input::placeholder{color:#5E7269;opacity:1}
+#cibhub .ch-segs{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:12px;background:#E4EDE8}
+#cibhub .ch-segs.end{margin-left:auto}
+#cibhub .ch-segs.start{align-self:flex-start}
+#cibhub .ch-seg{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:10px;background:transparent;color:#33463E;font-size:13.5px;font-weight:500;white-space:nowrap;transition:background-color .2s,color .2s,box-shadow .2s}
+#cibhub .ch-seg.strong{padding:0 16px;font-weight:600;letter-spacing:.02em}
+#cibhub .ch-seg:hover{background:rgba(255,255,255,.6);color:#0E1F18}
+#cibhub .ch-seg.on{background:#FFFFFF;color:#0E1F18;box-shadow:0 1px 2px rgba(5,38,27,.14),0 0 0 1px rgba(5,38,27,.05)}
+#cibhub .ch-fchip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 14px;border-radius:999px;border:1px solid #008D52;background:#E9F6EF;color:#00603A;font-size:13.5px;font-weight:600}
+#cibhub .ch-fchip:hover{background:#DDF1E6}
+#cibhub .ch-linkbtn{height:40px;padding:0 6px;background:transparent;color:#007A47;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#cibhub .ch-linkbtn:hover{color:#00603A}
+#cibhub .ch-mytools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 16px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE7E2}
+#cibhub .ch-mytools-label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+#cibhub .ch-mytools-label svg{fill:#008D52;color:#007A47}
+#cibhub .ch-vr{width:1px;height:20px;background:#DDE7E2}
+#cibhub .ch-hint{font-size:13.5px;color:#4E635A}
+#cibhub .ch-pins{display:flex;flex-wrap:wrap;gap:8px}
+#cibhub .ch-pchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:#E9F6EF;border:1px solid #BFE0CD;color:#00603A;font-size:13px;font-weight:600;text-decoration:none}
+#cibhub .ch-pchip:hover{background:#DDF1E6;color:#00603A}
+
+/* ---------- Cards ---------- */
+#cibhub .ch-groups{display:flex;flex-direction:column;gap:36px;padding-top:8px}
+#cibhub .ch-group{display:flex;flex-direction:column;gap:14px}
+#cibhub .ch-group-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-bottom:12px;border-bottom:1px solid #DDE7E2}
+#cibhub .ch-group-ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;background:#05261B;color:#5CE0A0}
+#cibhub .ch-h3{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:21px;font-weight:600;line-height:1.5;letter-spacing:-.015em}
+#cibhub .ch-group-count{padding:3px 9px;border-radius:999px;background:#E4EDE8;color:#33463E;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px}
+#cibhub .ch-group-sub{flex:1 1 240px;font-size:13.5px;color:#4E635A}
+#cibhub .ch-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(272px,100%),1fr));grid-auto-flow:dense;gap:14px}
+#cibhub .ch-card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border-radius:18px;background:#FFFFFF;border:1px solid #DDE7E2;transition:transform .25s,box-shadow .25s,border-color .25s}
+#cibhub .ch-card:hover{transform:translateY(-2px);border-color:#B9D3C6;box-shadow:0 18px 36px -22px rgba(5,38,27,.35)}
+#cibhub .ch-card.open{grid-column:1/-1;gap:18px;padding:22px;transform:none;border-color:#008D52;box-shadow:0 0 0 3px rgba(0,141,82,.14),0 26px 52px -30px rgba(5,38,27,.45)}
+#cibhub .ch-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#cibhub .ch-tic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:#EEF3F1;color:#007A47}
+#cibhub .ch-card-flags{display:flex;align-items:center;gap:2px}
+#cibhub .ch-pin{width:36px;height:36px;border-radius:10px;background:transparent;color:#6B7F76;display:inline-flex;align-items:center;justify-content:center;transition:background-color .2s,color .2s}
+#cibhub .ch-pin:hover{background:#EFF5F2;color:#33463E}
+#cibhub .ch-pin.on{color:#007A47}
+#cibhub .ch-pin.on svg{fill:#008D52}
+#cibhub .ch-card-body{display:flex;flex-direction:column;gap:4px}
+#cibhub .ch-h4{font-size:16px;font-weight:600;line-height:1.35}
+#cibhub .ch-meta{font-size:13px;color:#4E635A}
+#cibhub .ch-tlink{color:#0E1F18;text-decoration:none;background-image:linear-gradient(#008D52,#008D52);background-repeat:no-repeat;background-position:0 100%;background-size:0 2px;transition:background-size .25s,color .2s}
+#cibhub .ch-tlink:hover{color:#007A47;background-size:100% 2px}
+#cibhub .ch-tlink svg{margin-left:5px;vertical-align:-1px;opacity:.55}
+#cibhub .ch-card-foot{margin-top:auto;padding-top:12px;border-top:1px solid #E8EFEB;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#cibhub .ch-acc{display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;color:#4E635A}
+#cibhub .ch-dbtn{display:inline-flex;align-items:center;gap:4px;height:36px;margin-right:-6px;padding:0 8px 0 10px;border-radius:10px;background:transparent;color:#007A47;font-size:13px;font-weight:600;flex:none;transition:background-color .2s}
+#cibhub .ch-dbtn:hover{background:#EAF5EF}
+#cibhub .ch-x-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px}
+#cibhub .ch-x-id{display:flex;align-items:center;gap:14px;min-width:0}
+#cibhub .ch-x-ic{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;flex:none;background:#05261B;color:#5CE0A0}
+#cibhub .ch-x-titles{display:flex;flex-direction:column;gap:6px;min-width:0}
+#cibhub .ch-x-name{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-.02em}
+#cibhub .ch-x-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#cibhub .ch-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+#cibhub .ch-panel{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border-radius:14px;background:#F6FAF8;border:1px solid #E3ECE7}
+#cibhub .ch-plabel{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#4E635A}
+#cibhub .ch-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;font-size:13.5px}
+#cibhub .ch-dl dt{color:#4E635A;font-weight:400}
+#cibhub .ch-dl dd.soon{color:#5E7269;font-style:italic}
+#cibhub .ch-steps{display:flex;gap:6px}
+#cibhub .ch-step{flex:1 1 0;display:flex;flex-direction:column;gap:7px;font-size:12.5px;font-weight:600}
+#cibhub .ch-step .bar{display:block;height:6px;border-radius:999px;background:#DDE7E2}
+#cibhub .ch-step.done .bar,#cibhub .ch-step.cur .bar{background:#008D52}
+#cibhub .ch-step.cur .bar{box-shadow:0 0 0 3px rgba(0,141,82,.2)}
+#cibhub .ch-step.todo{color:#5E7269}
+#cibhub .ch-small{font-size:13.5px;color:#33463E}
+#cibhub .ch-small.muted{font-size:12.5px;color:#4E635A}
+#cibhub .ch-host{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#4E635A}
+#cibhub .ch-host .v{font-family:'JetBrains Mono',Consolas,monospace;color:#0E1F18;overflow-wrap:anywhere}
+#cibhub .ch-glist{display:flex;flex-direction:column;gap:8px}
+#cibhub .ch-grp{display:flex;align-items:flex-start;gap:10px;padding:10px 10px 10px 12px;border-radius:12px;background:#FFFFFF;border:1px solid #E3ECE7}
+#cibhub .ch-grp-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#cibhub .ch-grp code{font-size:12.5px;line-height:1.5;color:#0E1F18;overflow-wrap:anywhere}
+#cibhub .ch-rtag{align-self:flex-start;padding:2px 7px;border-radius:6px;background:#E6F4EC;color:#00603A;font-family:'JetBrains Mono',Consolas,monospace;font-size:10.5px;font-weight:600;letter-spacing:.06em;line-height:1.5;text-transform:uppercase;white-space:nowrap}
+#cibhub .ch-copy{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:9px;border:1px solid #D3E0D9;background:#FFFFFF;color:#33463E;font-size:12px;font-weight:600;flex:none;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-copy:hover{border-color:#008D52;color:#007A47}
+#cibhub .ch-copy.done{background:#E3F4EA;border-color:#9FD3B6;color:#0B6B3E}
+#cibhub .ch-note{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:12px;background:#FFFFFF;border:1px dashed #B9D3C6;font-size:13.5px;color:#33463E}
+#cibhub .ch-note svg{color:#007A47;margin-top:1px}
+#cibhub .ch-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-btn-p{background:#007A47;border:1px solid #007A47;color:#FFFFFF}
+#cibhub .ch-btn-p:hover{background:#00603A;border-color:#00603A;color:#FFFFFF}
+#cibhub .ch-btn-g{background:#FFFFFF;border:1px solid #D3E0D9;color:#0E1F18}
+#cibhub .ch-btn-g:hover{border-color:#008D52;color:#007A47}
+#cibhub .ch-ibtn-l{width:44px;height:44px;border-radius:12px;border:1px solid #D3E0D9;background:#FFFFFF;color:#33463E;display:inline-flex;align-items:center;justify-content:center;flex:none;transition:border-color .2s,color .2s}
+#cibhub .ch-ibtn-l:hover{border-color:#008D52;color:#007A47}
+
+/* ---------- List view ---------- */
+#cibhub .ch-tablebox{overflow-x:auto;border-radius:16px;border:1px solid #DDE7E2;background:#FFFFFF}
+#cibhub .ch-t{width:100%;min-width:1000px;border-collapse:separate;border-spacing:0;background:#FFFFFF;font-size:13.5px}
+#cibhub .ch-t thead th{padding:12px 16px;background:#F6FAF8;border:0;border-bottom:1px solid #DDE7E2;color:#4E635A;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;text-align:left;white-space:nowrap}
+#cibhub .ch-t tbody th,#cibhub .ch-t tbody td{padding:14px 16px;border:0;border-bottom:1px solid #E8EFEB;text-align:left;vertical-align:top;font-weight:400;font-size:13.5px;line-height:1.5;color:#0E1F18}
+#cibhub .ch-t tbody tr:last-child th,#cibhub .ch-t tbody tr:last-child td{border-bottom:0}
+#cibhub .ch-t tbody tr:hover th,#cibhub .ch-t tbody tr:hover td{background:#F7FBF9}
+#cibhub .ch-t-name{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+#cibhub .ch-t-name .ch-tlink,#cibhub .ch-t-name .nm{font-size:14px;font-weight:600}
+#cibhub .ch-t-acc{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-t-g{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-family:'JetBrains Mono',Consolas,monospace;font-size:11.5px;line-height:1.5;overflow-wrap:anywhere}
+#cibhub .ch-t-note{font-size:12.5px;font-style:italic;color:#4E635A}
+#cibhub .ch-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 24px;text-align:center;border-radius:18px;border:1px dashed #B9D3C6;background:#FFFFFF}
+#cibhub .ch-empty-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:22px;font-weight:600}
+#cibhub .ch-empty-text{max-width:460px;font-size:14.5px;color:#4E635A}
+
+/* ---------- Pipeline ---------- */
+#cibhub .ch-pipeline{margin-top:72px;background:#05261B;color:#F2FBF6}
+#cibhub .ch-pipeline-in{display:flex;flex-direction:column;gap:32px;padding-top:72px;padding-bottom:72px}
+#cibhub .ch-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+#cibhub .ch-lane{display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+#cibhub .ch-lane-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#cibhub .ch-lane-titles{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-lane-step{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#86A99A}
+#cibhub .ch-lane-name{font-size:18px;font-weight:600}
+#cibhub .ch-lane-n{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:44px;font-weight:600;line-height:1;letter-spacing:-.04em}
+#cibhub .ch-lane-n.mint{color:#5CE0A0}
+#cibhub .ch-lane-list{display:flex;flex-direction:column;gap:8px}
+#cibhub .ch-lchip{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 12px 8px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#F2FBF6;font-size:14px;font-weight:500;text-align:left;transition:background-color .2s,border-color .2s}
+#cibhub .ch-lchip:hover{background:rgba(92,224,160,.1);border-color:rgba(92,224,160,.45);color:#F2FBF6}
+#cibhub .ch-lchip small{font-family:'JetBrains Mono',Consolas,monospace;font-size:10.5px;letter-spacing:.06em;color:#86A99A;white-space:nowrap}
+#cibhub .ch-lane .ch-btn-mint{margin-top:auto;align-self:flex-start}
+#cibhub .ch-bars{display:flex;flex-direction:column;gap:12px}
+#cibhub .ch-bar-row{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-bar-top{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+#cibhub .ch-bar-top .n{font-family:'JetBrains Mono',Consolas,monospace;color:#A9C7BA}
+#cibhub .ch-bar-track{height:6px;border-radius:999px;background:rgba(255,255,255,.08)}
+#cibhub .ch-bar-fill{height:100%;border-radius:999px;background:#5CE0A0}
+
+/* ---------- What's next ---------- */
+#cibhub .ch-next{gap:28px;padding-top:80px}
+#cibhub .ch-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+#cibhub .ch-mod{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:18px;background:#FFFFFF;border:1px solid #DDE7E2;transition:transform .25s,box-shadow .25s,border-color .25s}
+#cibhub .ch-mod:hover{transform:translateY(-3px);border-color:#B9D3C6;box-shadow:0 20px 40px -24px rgba(5,38,27,.35)}
+#cibhub .ch-mod-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#cibhub .ch-mic{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#05261B;color:#5CE0A0}
+#cibhub .ch-ptag{padding:4px 9px;border-radius:999px;background:#E7EEF8;color:#2C4A70;font-family:'JetBrains Mono',Consolas,monospace;font-size:10.5px;font-weight:600;letter-spacing:.08em;line-height:1.5;text-transform:uppercase}
+#cibhub .ch-mod-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:19px;font-weight:600;line-height:1.5;letter-spacing:-.01em}
+#cibhub .ch-mod-text{font-size:14px;line-height:1.55;color:#4E635A}
+#cibhub .ch-mod-src{margin-top:auto;padding-top:12px;border-top:1px solid #E8EFEB;font-family:'JetBrains Mono',Consolas,monospace;font-size:11.5px;color:#4E635A}
+
+/* ---------- Footer ---------- */
+#cibhub .ch-footer{margin-top:72px;background:#FFFFFF;border-top:1px solid #DDE7E2}
+#cibhub.ch-is-tool .ch-footer{margin-top:48px}
+#cibhub .ch-support{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;padding-top:48px;padding-bottom:48px}
+#cibhub .ch-support-msg{display:flex;align-items:flex-start;gap:16px;max-width:680px}
+#cibhub .ch-support-ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;background:#E6F4EC;color:#007A47}
+#cibhub .ch-support-text{display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-support-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:24px;font-weight:600;line-height:1.25;letter-spacing:-.015em}
+#cibhub .ch-support-copy{font-size:15px;color:#4E635A}
+#cibhub .ch-support-actions{display:flex;flex-wrap:wrap;gap:10px}
+#cibhub .ch-mailbox{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;border:1px dashed #9FBFAE;color:#33463E;font-family:'JetBrains Mono',Consolas,monospace;font-size:13px}
+#cibhub .ch-mailbox.dk{align-self:flex-start;height:40px;padding:0 14px;border-radius:11px;border-color:rgba(255,255,255,.3);color:#D6EBE1;font-size:12.5px}
+#cibhub .ch-bottom{border-top:1px solid #E8EFEB}
+#cibhub.ch-is-tool .ch-bottom{border-top:0}
+#cibhub .ch-bottom-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-top:18px;padding-bottom:18px;font-size:12.5px;color:#4E635A}
+
+/* ---------- Tool page ---------- */
+#cibhub .ch-th{position:relative;z-index:1;display:flex;flex-direction:column;gap:28px;padding-top:28px;padding-bottom:44px}
+#cibhub .ch-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px;color:#86A99A}
+#cibhub .ch-crumb{color:#A9C7BA;text-decoration:none}
+#cibhub .ch-crumb:hover{color:#F2FBF6;text-decoration:underline}
+#cibhub .ch-crumb-cur{color:#F2FBF6}
+#cibhub .ch-th-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 32px}
+#cibhub .ch-th-main{flex:999 1 560px;min-width:0;display:flex;align-items:flex-start;gap:22px}
+#cibhub .ch-th-ic{width:76px;height:76px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(92,224,160,.12);border:1px solid rgba(92,224,160,.35);color:#5CE0A0}
+#cibhub .ch-th-text{display:flex;flex-direction:column;gap:12px;min-width:0}
+#cibhub .ch-chip-dk{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#D6EBE1;font-size:12.5px;font-weight:500;line-height:1;white-space:nowrap}
+#cibhub .ch-th-h1{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:52px;font-size:clamp(36px,4cqi,58px);font-weight:600;line-height:1.04;letter-spacing:-.035em;overflow-wrap:anywhere}
+#cibhub .ch-th-sub{max-width:640px;font-size:17px;line-height:1.55;color:#A9C7BA}
+#cibhub .ch-th-actions{display:flex;flex-wrap:wrap;gap:10px}
+#cibhub .ch-btn-o{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.04);color:#F2FBF6;font-size:15px;font-weight:600;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-btn-o:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.38);color:#F2FBF6}
+#cibhub .ch-btn-o.on,#cibhub .ch-btn-o.done{border-color:#5CE0A0;color:#5CE0A0}
+#cibhub .ch-btn-o.on svg{fill:#5CE0A0}
+#cibhub .ch-btn-o.is-static{cursor:default;color:#A9C7BA}
+#cibhub .ch-life{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 22px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+#cibhub .ch-life li{display:flex;flex-direction:column;gap:10px;min-width:0}
+#cibhub .ch-life-track{display:flex;align-items:center}
+#cibhub .ch-node{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+#cibhub .ch-node.done{background:#5CE0A0;color:#04261B}
+#cibhub .ch-node.cur{box-shadow:inset 0 0 0 2px #5CE0A0}
+#cibhub .ch-node.todo{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+#cibhub .ch-link-line{flex:1;height:2px;margin:0 12px;background:#5CE0A0}
+#cibhub .ch-link-line.todo{background:rgba(255,255,255,.18)}
+#cibhub .ch-life-k{display:block;font-size:14px;font-weight:600}
+#cibhub .ch-life-k.cur{color:#5CE0A0}
+#cibhub .ch-life-v{display:block;font-size:12.5px;color:#86A99A}
+#cibhub .ch-life-v.cur{color:#A9C7BA}
+#cibhub .ch-tmain{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px;padding-top:36px;padding-bottom:8px}
+#cibhub .ch-tcol{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:20px}
+#cibhub .ch-tside{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:20px}
+#cibhub .ch-box{display:flex;flex-direction:column;gap:22px;padding:28px;border-radius:22px;background:#FFFFFF;border:1px solid #DDE7E2}
+#cibhub .ch-box.mid{gap:16px}
+#cibhub .ch-box.sm{gap:12px;padding:24px}
+#cibhub .ch-box.dark{background:#05261B;border-color:#05261B;color:#F2FBF6}
+#cibhub .ch-box-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 20px}
+#cibhub .ch-box-head.center{align-items:center}
+#cibhub .ch-box-id{flex:1 1 360px;min-width:0;display:flex;align-items:flex-start;gap:14px}
+#cibhub .ch-box-ic{width:44px;height:44px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;background:#E6F4EC;color:#007A47}
+#cibhub .ch-box-titles{display:flex;flex-direction:column;gap:4px;min-width:0}
+#cibhub .ch-box-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:26px;font-weight:600;line-height:1.2;letter-spacing:-.02em}
+#cibhub .ch-box-title.md{font-size:22px;letter-spacing:-.015em}
+#cibhub .ch-box-title.sm{font-size:19px;line-height:1.25;letter-spacing:-.01em}
+#cibhub .ch-box-text{font-size:14.5px;color:#4E635A}
+#cibhub .ch-box.dark .ch-box-text{font-size:14px;color:#A9C7BA}
+#cibhub .ch-tag-gray{padding:5px 10px;border-radius:999px;background:#EEF3F1;color:#4E635A;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;line-height:1.5;text-transform:uppercase;white-space:nowrap}
+#cibhub .ch-grpstack{display:flex;flex-direction:column;gap:10px}
+#cibhub .ch-grpbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 20px 20px 22px;border-radius:16px;background:#05261B;color:#F2FBF6}
+#cibhub .ch-grpbox-text{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:6px}
+#cibhub .ch-grpbox-label{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5CE0A0}
+#cibhub .ch-grpbox code{font-size:18px;font-weight:500;line-height:1.45;overflow-wrap:anywhere;color:#F2FBF6}
+#cibhub .ch-grpbox.compact{padding:16px 16px 16px 20px}
+#cibhub .ch-grpbox.compact code{font-size:15px}
+#cibhub .ch-howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px}
+#cibhub .ch-howto li{display:flex;align-items:flex-start;gap:12px}
+#cibhub .ch-num{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:#E6F4EC;color:#00603A;font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:14px;font-weight:600}
+#cibhub .ch-howto strong{display:block;font-size:14.5px;font-weight:600}
+#cibhub .ch-howto .d{display:block;font-size:13.5px;color:#4E635A}
+#cibhub .ch-soon{display:flex;align-items:flex-start;gap:14px;padding:18px;border-radius:16px;border:1px dashed #B9D3C6;background:#F6FAF8}
+#cibhub .ch-soon svg{color:#5E7269;margin-top:1px}
+#cibhub .ch-soon strong{display:block;font-size:15px;font-weight:600}
+#cibhub .ch-soon .d{display:block;font-size:14px;color:#4E635A}
+#cibhub .ch-dlist{display:flex;flex-direction:column}
+#cibhub .ch-dlist>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #E8EFEB}
+#cibhub .ch-dlist>div.stack{flex-direction:column;align-items:flex-start;gap:4px}
+#cibhub .ch-dlist>div:last-child{border-bottom:0;padding-bottom:0}
+#cibhub .ch-dlist dt{font-size:13.5px;color:#4E635A;font-weight:400}
+#cibhub .ch-dlist dd{font-size:14px;font-weight:500;text-align:right}
+#cibhub .ch-dlist .stack dd{font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;line-height:1.55;font-weight:400;text-align:left;overflow-wrap:anywhere}
+#cibhub .ch-rel{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1px solid #E3ECE7;background:#FFFFFF;color:#0E1F18;text-align:left;transition:border-color .2s,background-color .2s}
+#cibhub .ch-rel:hover{border-color:#008D52;background:#F6FAF8;color:#0E1F18}
+#cibhub .ch-rel-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#cibhub .ch-rel-text strong{font-size:14px;font-weight:600;line-height:1.35}
+#cibhub .ch-rel-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:#4E635A}
+
+/* ---------- Motion + small screens ---------- */
+@keyframes chSpin{to{transform:rotate(360deg)}}
+@keyframes chPing{0%{transform:scale(1);opacity:.65}80%,100%{transform:scale(2.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){#cibhub .ch-orb,#cibhub .ch-live::after{animation:none}#cibhub .ch-tile,#cibhub .ch-card,#cibhub .ch-mod{transition:none}}
+@media (max-width:760px){
+#cibhub .ch-hide-sm{display:none !important}
+#cibhub .ch-header-in{gap:10px 12px}
+#cibhub .ch-head-actions{order:1;margin-left:auto}
+#cibhub .ch-head-actions .ch-ibtn:not(.round):not(.keep){display:none}
+#cibhub .ch-navs{order:2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+}
+@container (max-width:760px){
+#cibhub .ch-hide-sm{display:none !important}
+#cibhub .ch-header-in{gap:10px 12px}
+#cibhub .ch-head-actions{order:1;margin-left:auto}
+#cibhub .ch-head-actions .ch-ibtn:not(.round):not(.keep){display:none}
+#cibhub .ch-navs{order:2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+}
+
+/* =====================================================================
+   Added for the list-driven version
+   ===================================================================== */
+
+/* ---------- Admin bar (only admins see it) ---------- */
+#cibhub .ch-adminbar{position:relative;z-index:5;background:#F6B44B;color:#2B1A00;font-size:13px}
+#cibhub .ch-adminbar-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:44px;padding-top:6px;padding-bottom:6px}
+#cibhub .ch-adminbar strong{font-weight:700;letter-spacing:.02em}
+#cibhub .ch-adminbar-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+#cibhub .ch-adminbar a,#cibhub .ch-adminbar button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:9px;background:rgba(43,26,0,.08);color:#2B1A00;font-size:12.5px;font-weight:600;text-decoration:none}
+#cibhub .ch-adminbar a:hover,#cibhub .ch-adminbar button:hover{background:rgba(43,26,0,.16);color:#2B1A00}
+#cibhub .ch-adminbar button.on{background:#2B1A00;color:#F6B44B}
+
+/* ---------- Header extras ---------- */
+#cibhub .ch-nav.ext svg{margin-left:6px;opacity:.7}
+#cibhub .ch-nav.prompt{color:#04261B;background:#5CE0A0;margin-left:6px}
+#cibhub .ch-nav.prompt:hover{background:#86EBBA;color:#04261B}
+#cibhub .ch-ibtn{position:relative}
+#cibhub .ch-badge{position:absolute;top:6px;right:6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#5CE0A0;color:#04261B;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
+#cibhub .ch-avatar{width:44px;height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#5CE0A0,#2FB37A);color:#04261B;font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:15px;font-weight:700;letter-spacing:.02em;cursor:default}
+#cibhub .ch-hello{font-size:13px;color:#A9C7BA;white-space:nowrap}
+
+/* ---------- Updates + Prompt Library row ---------- */
+#cibhub .ch-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
+#cibhub .ch-news{display:flex;flex-direction:column;gap:10px}
+#cibhub .ch-news-item{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE7E2;color:#0E1F18;text-decoration:none;transition:border-color .2s,transform .2s}
+#cibhub a.ch-news-item:hover{border-color:#008D52;transform:translateY(-2px);color:#0E1F18}
+#cibhub .ch-news-date{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:12px;background:#E6F4EC;color:#00603A;line-height:1.1}
+#cibhub .ch-news-date b{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:20px;font-weight:600}
+#cibhub .ch-news-date small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#cibhub .ch-news-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+#cibhub .ch-news-text strong{font-size:15px;font-weight:600}
+#cibhub .ch-news-text span{font-size:13.5px;color:#4E635A;white-space:pre-line}
+#cibhub .ch-prompt{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:220px;padding:28px;border-radius:22px;background:#05261B;color:#F2FBF6;background-image:radial-gradient(circle at 100% 0%,rgba(92,224,160,.28),transparent 55%),radial-gradient(circle at 0% 100%,rgba(157,183,221,.18),transparent 50%)}
+#cibhub .ch-prompt-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:30px;font-weight:600;line-height:1.1;letter-spacing:-.02em}
+#cibhub .ch-prompt-text{max-width:460px;font-size:15px;color:#A9C7BA}
+#cibhub .ch-prompt-ic{position:absolute;right:-18px;bottom:-30px;color:rgba(92,224,160,.14)}
+#cibhub .ch-btn-mint.is-off{background:rgba(255,255,255,.12);color:#A9C7BA;cursor:default}
+
+/* ---------- Environment links (admins) ---------- */
+#cibhub .ch-envs{display:flex;flex-direction:column;gap:8px}
+#cibhub .ch-env{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#FFFFFF;border:1px solid #E3ECE7;font-size:13px}
+#cibhub .ch-env .ch-st{flex:none;min-width:62px}
+#cibhub .ch-env a{flex:1;min-width:0;overflow-wrap:anywhere;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px}
+#cibhub .ch-env .none{flex:1;color:#5E7269;font-style:italic}
+#cibhub .ch-admin-tag{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:#FFF0D6;color:#8A4B00;font-family:'JetBrains Mono',Consolas,monospace;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#cibhub .ch-desc{font-size:15px;line-height:1.65;color:#33463E;white-space:pre-line}
+
+/* ---------- Useful links ---------- */
+#cibhub .ch-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px}
+#cibhub .ch-linkcard{display:flex;align-items:flex-start;gap:14px;padding:16px;border-radius:16px;background:#FFFFFF;border:1px solid #DDE7E2;color:#0E1F18;text-decoration:none;transition:border-color .2s,transform .2s,box-shadow .2s}
+#cibhub .ch-linkcard:hover{border-color:#008D52;transform:translateY(-2px);box-shadow:0 18px 36px -24px rgba(5,38,27,.35);color:#0E1F18}
+#cibhub .ch-linkcard-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+#cibhub .ch-linkcard-text strong{font-size:14.5px;font-weight:600}
+#cibhub .ch-linkcard-text span{font-size:13px;color:#4E635A}
+
+/* ---------- Roadmap status tags ---------- */
+#cibhub .ch-ptag.progress{background:#FFF0D6;color:#8A4B00}
+#cibhub .ch-ptag.live{background:#E3F4EA;color:#0B6B3E}
+
+/* ---------- Loading and error states ---------- */
+#cibhub .ch-skel{height:150px;border-radius:18px;background:linear-gradient(90deg,#EEF3F1 0%,#F8FBF9 50%,#EEF3F1 100%);background-size:200% 100%;animation:chShimmer 1.4s linear infinite}
+#cibhub .ch-skels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(272px,100%),1fr));gap:14px}
+#cibhub .ch-error{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-radius:16px;background:#FFF4F2;border:1px solid #F3C7BE;color:#7A2414;font-size:14px}
+#cibhub .ch-error code{font-size:12.5px;background:rgba(122,36,20,.08);padding:1px 5px;border-radius:5px}
+#cibhub .ch-demo{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(246,180,75,.18);color:#F6B44B;font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+@keyframes chShimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){#cibhub .ch-skel{animation:none}}
+
+/* =====================================================================
+   Added in the Dec 2026 review: header buttons, theme toggle, card
+   actions, Get access dialog, motion cues, "Status not confirmed",
+   "directory unavailable" and dark mode. The rules above are unchanged.
+   ===================================================================== */
+
+/* ---------- Header: LLM@CIB Chat + Prompt Library, side by side ---------- */
+#cibhub .ch-hbtns{display:flex;align-items:center;gap:8px}
+#cibhub .ch-hbtn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s}
+#cibhub .ch-hbtn svg{opacity:.75}
+#cibhub .ch-hbtn.mint{background:#5CE0A0;border:1px solid #5CE0A0;color:#04261B}
+#cibhub a.ch-hbtn.mint:hover{background:#86EBBA;border-color:#86EBBA;color:#04261B}
+#cibhub .ch-hbtn.line{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.3);color:#F2FBF6}
+#cibhub a.ch-hbtn.line:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.5);color:#F2FBF6}
+#cibhub .ch-hbtn.is-off{cursor:not-allowed}
+/* Top row: the hub name on the left, the buttons on the right. The page links sit on their own row just below. */
+#cibhub .ch-header-in{row-gap:6px}
+#cibhub .ch-brand{order:0}
+#cibhub .ch-head-actions{order:1;margin-left:auto}
+#cibhub .ch-navs{order:2;flex:1 1 100%;margin-left:-14px}
+#cibhub .ch-nav{height:40px}
+
+/* ---------- "Browse by Compliance domain" label above the tiles ---------- */
+#cibhub .ch-tiles-label{margin:0 0 14px;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px;font-weight:500;line-height:18px;letter-spacing:.12em;text-transform:uppercase;color:#5CE0A0}
+
+/* ---------- Useful links at the top + links still waiting for their address ---------- */
+#cibhub .ch-qchip.ext{gap:6px;text-decoration:none}
+#cibhub .ch-qchip.ext svg{opacity:.7}
+#cibhub .ch-qchip.is-off,#cibhub .ch-qchip.is-off:hover{opacity:.55;cursor:not-allowed;border-style:dashed;border-color:rgba(255,255,255,.22);background:transparent;color:#D6EBE1}
+#cibhub .ch-linkcard.is-off{cursor:default;border-style:dashed}
+#cibhub .ch-linkcard.is-off:hover{transform:none;box-shadow:none;border-color:#DDE7E2}
+#cibhub .ch-linkcard-text .ch-soon-note{font-size:12px;font-style:italic;color:#5E7269}
+
+/* ---------- My tools (moved up, same look) + highlight of a new pin ---------- */
+#cibhub .ch-mywrap{padding-top:20px}
+#cibhub .ch-pchip.is-new{border-color:#008D52;animation:chPinIn 1.4s ease-out}
+@keyframes chPinIn{0%{transform:scale(.86);box-shadow:0 0 0 0 rgba(0,141,82,.45)}35%{transform:scale(1.06)}100%{transform:none;box-shadow:0 0 0 10px rgba(0,141,82,0)}}
+
+/* ---------- Cards: one-line purpose, technology label, Open + Get access ---------- */
+#cibhub .ch-purpose{font-size:13.5px;line-height:1.45;color:#33463E;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#cibhub .ch-meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#cibhub .ch-chip.sm{height:22px;padding:0 8px;font-size:11.5px}
+#cibhub .ch-card-acts{display:flex;gap:8px}
+#cibhub .ch-btn.sm{flex:1 1 0;height:38px;padding:0 12px;border-radius:11px;font-size:13.5px}
+#cibhub .ch-btn.is-off,#cibhub .ch-btn.is-off:hover{cursor:default;color:#5E7269;background:#F6FAF8;border:1px dashed #D3E0D9}
+#cibhub .ch-dlist dd.soon,#cibhub .soon{color:#5E7269;font-style:italic;font-weight:400}
+
+/* ---------- Status not confirmed (missing or invalid status) ---------- */
+#cibhub .ch-st-unconfirmed{background:#EEF1F0;color:#46524D}
+#cibhub .ch-st-unconfirmed::before{background:transparent;border:1.5px dashed #6E7D76}
+#cibhub .ch-dot-unconfirmed{border:1.5px dashed #6E7D76}
+#cibhub .ch-dk .ch-dot-unconfirmed{border-color:#A9C7BA}
+#cibhub .ch-leg-more{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:32px;padding:4px 12px;border-radius:10px;border:1px dashed rgba(255,255,255,.24);color:#D6EBE1;font-size:12.5px;transition:border-color .2s,color .2s}
+#cibhub .ch-leg-more:hover{border-color:#5CE0A0;color:#F2FBF6}
+
+/* ---------- Directory unavailable (not the same as an empty directory) ---------- */
+#cibhub .ch-empty.warn{border-color:#F0C29A;background:#FFFCF8}
+#cibhub .ch-empty-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#FFF0D6;color:#8A4B00}
+#cibhub .ch-empty-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+
+/* ---------- Copy: "Copied" only after the clipboard confirms ---------- */
+#cibhub .ch-copy.fail{background:#FFF4F2;border-color:#F3C7BE;color:#7A2414}
+#cibhub .ch-btn-o.fail{border-color:#F7B4A6;color:#F7B4A6}
+#cibhub .ch-btn-mint.fail{background:#F7B4A6;color:#3D0E05}
+
+/* ---------- Results fade in when a domain is picked (never while typing) ---------- */
+#cibhub .ch-fade{animation:chFadeIn .22s ease-out}
+@keyframes chFadeIn{from{opacity:.2}to{opacity:1}}
+
+/* ---------- Footer: who maintains the catalogue ---------- */
+#cibhub .ch-steward{font-size:13.5px;color:#4E635A}
+#cibhub .ch-steward strong{color:#0E1F18;font-weight:600}
+
+/* ---------- Get access dialog ---------- */
+#cibhub .ch-modal{width:min(640px,calc(100vw - 32px));max-width:none;max-height:min(88vh,860px);margin:auto;padding:0;border:1px solid #DDE7E2;border-radius:22px;background:#FFFFFF;color:#0E1F18;box-shadow:0 40px 90px -30px rgba(3,22,15,.6);overflow:auto}
+#cibhub .ch-modal::backdrop{background:rgba(3,22,15,.55)}
+/* Short open / close transition. If animations do not run, the dialog is simply shown. */
+#cibhub .ch-modal[open]{animation:chModalIn .18s ease-out}
+#cibhub .ch-modal[open]::backdrop{animation:chBackdropIn .18s ease-out}
+#cibhub .ch-modal.out{animation:chModalOut .16s ease-in forwards}
+#cibhub .ch-modal.out::backdrop{animation:chBackdropOut .16s ease-in forwards}
+@keyframes chModalIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes chModalOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px)}}
+@keyframes chBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes chBackdropOut{from{opacity:1}to{opacity:0}}
+#cibhub .ch-modal-in{display:flex;flex-direction:column;gap:16px;padding:24px}
+#cibhub .ch-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+#cibhub .ch-modal-titles{display:flex;flex-direction:column;gap:8px;min-width:0}
+#cibhub .ch-modal-title{font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.02em}
+#cibhub .ch-modal-purpose{font-size:14.5px;color:#4E635A}
+#cibhub .ch-applies{font-size:12px;color:#4E635A}
+#cibhub .ch-applies b{color:#00603A;font-weight:600}
+#cibhub .ch-mdates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+#cibhub .ch-mdate{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:14px;border:1px solid #E3ECE7}
+#cibhub .ch-mdate .k{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#4E635A}
+#cibhub .ch-mdate .v{font-size:15px;font-weight:600}
+#cibhub .ch-mdate .s{font-size:12px;color:#5E7269}
+#cibhub .ch-modal-foot{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- Reduced motion: no movement, but the text and focus cues stay ---------- */
+@media (prefers-reduced-motion:reduce){
+#cibhub .ch-fade{animation:none}
+#cibhub .ch-pchip.is-new{animation:none;box-shadow:0 0 0 3px rgba(0,141,82,.35)}
+#cibhub .ch-modal[open],#cibhub .ch-modal[open]::backdrop,#cibhub .ch-modal.out,#cibhub .ch-modal.out::backdrop{animation:none}
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width:760px){#cibhub .ch-hbtn{height:36px;padding:0 10px;font-size:13px}#cibhub .ch-hbtn svg{display:none}#cibhub .ch-head-actions{gap:6px}}
+@container (max-width:760px){#cibhub .ch-hbtn{height:36px;padding:0 10px;font-size:13px}#cibhub .ch-hbtn svg{display:none}#cibhub .ch-head-actions{gap:6px}}
+
+/* ---------- Dark mode (moon button, top right). Light stays the default. ----------
+   Every rule mirrors a light rule above with the same specificity, so it only
+   changes colours. The dark green bands look the same in both modes. */
+body:has(> #cibhub[data-theme="dark"]){background:#0B1813}
+#cibhub:where([data-theme="dark"]){color:#E3F0E9;background:#0B1813;color-scheme:dark}
+#cibhub:where([data-theme="dark"]) a{color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) a:hover{color:#86EBBA}
+#cibhub:where([data-theme="dark"]) :focus-visible{outline-color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-dot-prod{background:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-dot-uat{background:linear-gradient(90deg,#F6B44B 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #F6B44B}
+#cibhub:where([data-theme="dark"]) .ch-dot-dev{box-shadow:inset 0 0 0 2px #9DB7DD}
+#cibhub:where([data-theme="dark"]) .ch-dot-unconfirmed{border-color:#A9C7BA}
+#cibhub:where([data-theme="dark"]) .ch-st-prod{background:rgba(92,224,160,.14);color:#8EEBC0}
+#cibhub:where([data-theme="dark"]) .ch-st-prod::before{background:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-st-uat{background:rgba(246,180,75,.14);color:#F6C470}
+#cibhub:where([data-theme="dark"]) .ch-st-uat::before{background:linear-gradient(90deg,#F6B44B 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #F6B44B}
+#cibhub:where([data-theme="dark"]) .ch-st-dev{background:rgba(157,183,221,.14);color:#BFD0EA}
+#cibhub:where([data-theme="dark"]) .ch-st-dev::before{box-shadow:inset 0 0 0 2px #9DB7DD}
+#cibhub:where([data-theme="dark"]) .ch-st-unconfirmed{background:rgba(255,255,255,.08);color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-st-unconfirmed::before{border-color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-chip{background:rgba(255,255,255,.07);color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-tile{color:#E3F0E9;background:#11211A;border-color:#22362D;box-shadow:0 1px 0 rgba(0,0,0,.25),0 14px 34px -20px rgba(0,0,0,.7)}
+#cibhub:where([data-theme="dark"]) .ch-tile:hover{border-color:#36523F;box-shadow:0 1px 0 rgba(0,0,0,.25),0 22px 42px -20px rgba(0,0,0,.75)}
+#cibhub:where([data-theme="dark"]) .ch-tile.on{border-color:#5CE0A0;box-shadow:0 0 0 3px rgba(92,224,160,.22),0 22px 42px -20px rgba(0,0,0,.75)}
+#cibhub:where([data-theme="dark"]) .ch-tile-ic{background:rgba(92,224,160,.12);color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-tile.on .ch-tile-ic{background:#5CE0A0;color:#04261B}
+#cibhub:where([data-theme="dark"]) .ch-tile-sub{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-tile-line{border-top-color:#22362D;color:#8FD9B4}
+#cibhub:where([data-theme="dark"]) .ch-kicker{color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-sec-lead{color:#9DB5AA}
+#cibhub:where([data-theme="dark"]) .ch-count{background:rgba(255,255,255,.07);color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-field{background:#11211A;border-color:#2A4036;color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-field:focus-within{border-color:#5CE0A0;box-shadow:0 0 0 3px rgba(92,224,160,.18)}
+#cibhub:where([data-theme="dark"]) .ch-field input{color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-field input::placeholder{color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-segs{background:#15271F}
+#cibhub:where([data-theme="dark"]) .ch-seg{color:#B7CCC1}
+#cibhub:where([data-theme="dark"]) .ch-seg:hover{background:rgba(255,255,255,.06);color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-seg.on{background:#2A4036;color:#F2FBF6;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+#cibhub:where([data-theme="dark"]) .ch-fchip{border-color:#5CE0A0;background:rgba(92,224,160,.12);color:#9EF0C6}
+#cibhub:where([data-theme="dark"]) .ch-fchip:hover{background:rgba(92,224,160,.2)}
+#cibhub:where([data-theme="dark"]) .ch-linkbtn{color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-linkbtn:hover{color:#86EBBA}
+#cibhub:where([data-theme="dark"]) .ch-mytools{background:#11211A;border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-mytools-label svg{fill:#5CE0A0;color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-vr{background:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-hint{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-pchip{background:rgba(92,224,160,.12);border-color:rgba(92,224,160,.35);color:#9EF0C6}
+#cibhub:where([data-theme="dark"]) .ch-pchip:hover{background:rgba(92,224,160,.2);color:#C4F5DC}
+#cibhub:where([data-theme="dark"]) .ch-pchip.is-new{border-color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-group-head{border-bottom-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-group-ic{background:rgba(92,224,160,.12)}
+#cibhub:where([data-theme="dark"]) .ch-group-count{background:rgba(255,255,255,.07);color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-group-sub{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-card{background:#11211A;border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-card:hover{border-color:#36523F;box-shadow:0 18px 36px -22px rgba(0,0,0,.7)}
+#cibhub:where([data-theme="dark"]) .ch-card.open{border-color:#5CE0A0;box-shadow:0 0 0 3px rgba(92,224,160,.16),0 26px 52px -30px rgba(0,0,0,.8)}
+#cibhub:where([data-theme="dark"]) .ch-tic{background:rgba(92,224,160,.1);color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-pin{color:#8AA296}
+#cibhub:where([data-theme="dark"]) .ch-pin:hover{background:rgba(255,255,255,.06);color:#D6EBE1}
+#cibhub:where([data-theme="dark"]) .ch-pin.on{color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-pin.on svg{fill:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-meta{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-purpose{color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-tlink{color:#E3F0E9;background-image:linear-gradient(#5CE0A0,#5CE0A0)}
+#cibhub:where([data-theme="dark"]) .ch-tlink:hover{color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-card-foot{border-top-color:#1C2E26}
+#cibhub:where([data-theme="dark"]) .ch-acc{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-dbtn{color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-dbtn:hover{background:rgba(92,224,160,.1)}
+#cibhub:where([data-theme="dark"]) .ch-panel{background:#0E1C16;border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-plabel{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-dl dt{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-dl dd.soon{color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-step .bar{background:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-step.done .bar,#cibhub:where([data-theme="dark"]) .ch-step.cur .bar{background:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-step.cur .bar{box-shadow:0 0 0 3px rgba(92,224,160,.22)}
+#cibhub:where([data-theme="dark"]) .ch-step.todo{color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-small{color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-small.muted{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-host{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-host .v{color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-grp{background:#11211A;border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-grp code{color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-rtag{background:rgba(92,224,160,.14);color:#9EF0C6}
+#cibhub:where([data-theme="dark"]) .ch-copy{border-color:#2A4036;background:#11211A;color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-copy:hover{border-color:#5CE0A0;color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-copy.done{background:rgba(92,224,160,.14);border-color:rgba(92,224,160,.4);color:#9EF0C6}
+#cibhub:where([data-theme="dark"]) .ch-copy.fail{background:rgba(243,120,100,.12);border-color:rgba(243,120,100,.4);color:#F7B4A6}
+#cibhub:where([data-theme="dark"]) .ch-note{background:#11211A;border-color:#2F4A3E;color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-note svg{color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-btn-p{background:#5CE0A0;border-color:#5CE0A0;color:#04261B}
+#cibhub:where([data-theme="dark"]) .ch-btn-p:hover{background:#86EBBA;border-color:#86EBBA;color:#04261B}
+#cibhub:where([data-theme="dark"]) .ch-btn-g{background:#11211A;border-color:#2A4036;color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-btn-g:hover{border-color:#5CE0A0;color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-btn.is-off,#cibhub:where([data-theme="dark"]) .ch-btn.is-off:hover{background:#0E1C16;border-color:#2A4036;color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-ibtn-l{border-color:#2A4036;background:#11211A;color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-ibtn-l:hover{border-color:#5CE0A0;color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-tablebox{border-color:#22362D;background:#11211A}
+#cibhub:where([data-theme="dark"]) .ch-t{background:#11211A}
+#cibhub:where([data-theme="dark"]) .ch-t thead th{background:#0E1C16;border-bottom-color:#22362D;color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-t tbody th,#cibhub:where([data-theme="dark"]) .ch-t tbody td{border-bottom-color:#1C2E26;color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-t tbody tr:hover th,#cibhub:where([data-theme="dark"]) .ch-t tbody tr:hover td{background:#15271F}
+#cibhub:where([data-theme="dark"]) .ch-t-note{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-empty{border-color:#2F4A3E;background:#11211A}
+#cibhub:where([data-theme="dark"]) .ch-empty-text{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-empty.warn{border-color:rgba(246,180,75,.45);background:#16201A}
+#cibhub:where([data-theme="dark"]) .ch-empty-ic{background:rgba(246,180,75,.14);color:#F6C470}
+#cibhub:where([data-theme="dark"]) .ch-mod{background:#11211A;border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-mod:hover{border-color:#36523F;box-shadow:0 20px 40px -24px rgba(0,0,0,.7)}
+#cibhub:where([data-theme="dark"]) .ch-ptag{background:rgba(157,183,221,.14);color:#BFD0EA}
+#cibhub:where([data-theme="dark"]) .ch-ptag.progress{background:rgba(246,180,75,.14);color:#F6C470}
+#cibhub:where([data-theme="dark"]) .ch-ptag.live{background:rgba(92,224,160,.14);color:#8EEBC0}
+#cibhub:where([data-theme="dark"]) .ch-mod-text{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-mod-src{border-top-color:#1C2E26;color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-footer{background:#0E1C16;border-top-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-support-ic{background:rgba(92,224,160,.12);color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-support-copy{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-steward{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-steward strong{color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-mailbox{border-color:#3A5A4B;color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-bottom{border-top-color:#1C2E26}
+#cibhub:where([data-theme="dark"]) .ch-bottom-in{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-box{background:#11211A;border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-box-ic{background:rgba(92,224,160,.12);color:#5CE0A0}
+#cibhub:where([data-theme="dark"]) .ch-box-text{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-tag-gray{background:rgba(255,255,255,.07);color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-num{background:rgba(92,224,160,.14);color:#9EF0C6}
+#cibhub:where([data-theme="dark"]) .ch-howto .d{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-soon{border-color:#2F4A3E;background:#0E1C16}
+#cibhub:where([data-theme="dark"]) .ch-soon svg{color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-soon .d{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-dlist>div{border-bottom-color:#1C2E26}
+#cibhub:where([data-theme="dark"]) .ch-dlist dt{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-dlist dd.soon,#cibhub:where([data-theme="dark"]) .soon{color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-rel{border-color:#22362D;background:#11211A;color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-rel:hover{border-color:#5CE0A0;background:#15271F;color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-rel-meta{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-news-item{background:#11211A;border-color:#22362D;color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) a.ch-news-item:hover{border-color:#5CE0A0;color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-news-date{background:rgba(92,224,160,.12);color:#9EF0C6}
+#cibhub:where([data-theme="dark"]) .ch-news-text span{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-env{background:#11211A;border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-env .none{color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-admin-tag{background:rgba(246,180,75,.14);color:#F6C470}
+#cibhub:where([data-theme="dark"]) .ch-desc{color:#C3D6CC}
+#cibhub:where([data-theme="dark"]) .ch-linkcard{background:#11211A;border-color:#22362D;color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-linkcard:hover{border-color:#5CE0A0;box-shadow:0 18px 36px -24px rgba(0,0,0,.7);color:#E3F0E9}
+#cibhub:where([data-theme="dark"]) .ch-linkcard-text span{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-linkcard.is-off:hover{border-color:#22362D;box-shadow:none}
+#cibhub:where([data-theme="dark"]) .ch-linkcard-text .ch-soon-note{color:#7F978B}
+#cibhub:where([data-theme="dark"]) .ch-skel{background-image:linear-gradient(90deg,#11211A 0%,#1A2E25 50%,#11211A 100%)}
+#cibhub:where([data-theme="dark"]) .ch-error{background:rgba(243,120,100,.1);border-color:rgba(243,120,100,.35);color:#F7B4A6}
+#cibhub:where([data-theme="dark"]) .ch-modal{background:#11211A;border-color:#22362D;color:#E3F0E9;box-shadow:0 40px 90px -30px rgba(0,0,0,.85)}
+#cibhub:where([data-theme="dark"]) .ch-modal-purpose,#cibhub:where([data-theme="dark"]) .ch-applies{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-applies b{color:#9EF0C6}
+#cibhub:where([data-theme="dark"]) .ch-mdate{border-color:#22362D}
+#cibhub:where([data-theme="dark"]) .ch-mdate .k{color:#93ABA0}
+#cibhub:where([data-theme="dark"]) .ch-mdate .s{color:#7F978B}
+</style>
+
+<div id="cibhub">
+
+<!-- Admin bar: filled in by the script, only for members of the admin group -->
+<div class="ch-adminbar" data-slot="admin-bar" hidden></div>
+
+<section class="ch-band ch-dk">
+<svg class="ch-orbits ch-hide-sm" aria-hidden="true" focusable="false" viewBox="0 0 800 800">
+<g fill="none" stroke="#5CE0A0">
+<circle cx="400" cy="400" r="110" stroke-opacity="0.3"/>
+<circle cx="400" cy="400" r="190" stroke-opacity="0.2"/>
+<circle cx="400" cy="400" r="270" stroke-opacity="0.14" stroke-dasharray="2 7"/>
+<circle cx="400" cy="400" r="350" stroke-opacity="0.09"/>
+</g>
+<circle cx="400" cy="400" r="3" fill="#5CE0A0" fill-opacity="0.6"/>
+<g class="ch-orb"><circle cx="400" cy="210" r="14" fill="#5CE0A0" fill-opacity="0.14"/><circle cx="400" cy="210" r="5" fill="#5CE0A0"/></g>
+<g class="ch-orb r"><circle cx="670" cy="400" r="4.5" fill="#F6B44B"/></g>
+<g class="ch-orb s"><circle cx="50" cy="400" r="4" fill="none" stroke="#9DB7DD" stroke-width="2"/></g>
+</svg>
+
+<header class="ch-header">
+<div class="ch-wrap ch-header-in">
+<a class="ch-brand" href="#cibhub" data-act="home">
+<span class="ch-brand-text"><span class="ch-brand-name" data-setting="HubName"></span><span class="ch-brand-sub" data-setting="HubTagline"></span></span>
+</a>
+<nav class="ch-navs" aria-label="Primary">
+<a class="ch-nav on" href="#cibhub" data-act="nav" data-target="top" aria-current="page">Home</a>
+<a class="ch-nav" href="#ch-directory" data-act="nav" data-target="ch-directory">Directory</a>
+<a class="ch-nav" href="#ch-links" data-act="nav" data-target="ch-links" data-slot="nav-links">Useful links</a>
+<a class="ch-nav" href="#ch-pipeline" data-act="nav" data-target="ch-pipeline">Pipeline</a>
+<a class="ch-nav" href="#ch-next" data-act="nav" data-target="ch-next" data-slot="nav-next">What’s next</a>
+<a class="ch-nav" href="#ch-support" data-act="nav" data-target="ch-support">Support</a>
+<span class="ch-contents" data-slot="nav-extra"></span>
+</nav>
+<div class="ch-head-actions">
+<!-- LLM@CIB Chat + Prompt Library, side by side (Hub_Settings: LlmChatUrl, PromptLibraryUrl) -->
+<span class="ch-hbtns" data-slot="head-buttons"></span>
+<span class="ch-hello ch-hide-sm" data-slot="hello"></span>
+<button type="button" class="ch-ibtn" data-act="nav" data-target="ch-updates" aria-label="Latest updates"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8.5a6 6 0 1 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15 6 8.5z M10.2 20a2 2 0 0 0 3.6 0"/></svg><span class="ch-badge" data-slot="news-badge" hidden></span></button>
+<button type="button" class="ch-ibtn" data-act="nav" data-target="ch-support" aria-label="Help and support"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.6-2.7 2.6 M12 16.8h.01"/></svg></button>
+<!-- Dark / Light mode (remembered in this browser) -->
+<button type="button" class="ch-ibtn keep" data-act="theme" data-slot="theme-btn" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+<span class="ch-avatar" data-slot="avatar" aria-hidden="true">·</span>
+</div>
+</div>
+</header>
+
+<div class="ch-wrap ch-hero" data-view="home">
+<div class="ch-hero-main">
+<p class="ch-eyebrow"><span class="ch-live"></span><span data-setting="HeroEyebrow"></span><span data-slot="demo-flag"></span></p>
+<h1 class="ch-h1"><span data-setting="HeroTitle" style="color:inherit"></span> <span data-setting="HeroHighlight"></span></h1>
+<p class="ch-lead" data-setting="HeroText"></p>
+<div class="ch-sbar">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4.2-4.2"/></svg>
+<label for="ch-hub-search" class="ch-sr">Search tools, reports and MyIAM groups</label>
+<input id="ch-hub-search" class="ch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search tools and reports, or a MyIAM group">
+<span class="ch-kbd ch-hide-sm">Ctrl K</span>
+<button type="button" class="ch-btn-mint" data-act="nav" data-target="ch-directory">Browse<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14 M13 6l6 6-6 6"/></svg></button>
+</div>
+<div class="ch-quick"><span class="ch-quick-label">Quick filters</span><span class="ch-contents" data-slot="quick"></span></div>
+<!-- Useful links, one click away (Hub_Links, Placement = "Useful links") -->
+<div class="ch-quick" data-slot="top-links-row" hidden><span class="ch-quick-label">Useful links</span><span class="ch-contents" data-slot="top-links"></span></div>
+</div>
+
+<aside class="ch-pulse" aria-label="Portfolio pulse">
+<div class="ch-pulse-top"><span class="ch-label-mint">Portfolio pulse</span><span class="ch-pulse-note">Live from the hub list</span></div>
+<div class="ch-pulse-big"><span class="ch-pulse-num" data-slot="n-total">–</span><span class="ch-pulse-cap">tools and reports<br>in <span data-slot="n-cats">–</span> categories</span></div>
+<div class="ch-lifebar" aria-hidden="true"><span class="ch-seg-prod" data-slot="bar-prod"></span><span class="ch-seg-uat" data-slot="bar-uat"></span><span class="ch-seg-dev" data-slot="bar-dev"></span></div>
+<div class="ch-legend">
+<button type="button" class="ch-leg" data-act="legend" data-status="prod"><span class="ch-leg-k"><span class="ch-dot ch-dot-prod"></span>Prod</span><span class="ch-leg-v" data-slot="n-prod">–</span></button>
+<button type="button" class="ch-leg" data-act="legend" data-status="uat"><span class="ch-leg-k"><span class="ch-dot ch-dot-uat"></span>UAT</span><span class="ch-leg-v" data-slot="n-uat">–</span></button>
+<button type="button" class="ch-leg" data-act="legend" data-status="dev"><span class="ch-leg-k"><span class="ch-dot ch-dot-dev"></span>Dev</span><span class="ch-leg-v" data-slot="n-dev">–</span></button>
+</div>
+<span class="ch-contents" data-slot="pulse-more"></span>
+<div class="ch-rule"></div>
+<div class="ch-trows" data-slot="type-rows"></div>
+</aside>
+</div>
+
+<div class="ch-wrap ch-th" data-view="tool" data-slot="tool-hero" hidden></div>
+</section>
+
+<div data-view="home">
+<!-- Browse by Compliance domain (Hub_Categories) -->
+<section class="ch-wrap ch-tiles" aria-labelledby="ch-tiles-label"><p class="ch-tiles-label" id="ch-tiles-label">Browse by Compliance domain</p><div class="ch-tiles-grid" data-slot="tiles"></div></section>
+
+<!-- My tools: the shortcuts someone pinned, kept in this browser -->
+<div class="ch-wrap ch-mywrap">
+<div class="ch-mytools">
+<span class="ch-mytools-label"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>My tools</span>
+<span class="ch-vr" aria-hidden="true"></span>
+<span class="ch-contents" data-slot="pins"></span>
+</div>
+</div>
+
+<section class="ch-wrap ch-section" id="ch-directory">
+<div class="ch-sec-head">
+<div class="ch-sec-titles">
+<p class="ch-kicker">Directory</p>
+<h2 class="ch-h2">Tools &amp; reports</h2>
+<p class="ch-sec-lead">Live tools are shown first. Click Open to launch a tool, or Get access to see who owns it and which MyIAM group to request.</p>
+</div>
+<p class="ch-count" aria-live="polite" data-slot="count"></p>
+</div>
+
+<div class="ch-toolbar">
+<div class="ch-field">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4.2-4.2"/></svg>
+<label for="ch-dir-search" class="ch-sr">Filter tools</label>
+<input id="ch-dir-search" class="ch-q" type="search" autocomplete="off" spellcheck="false" placeholder="Filter by name, domain or group">
+</div>
+<div class="ch-segs" role="group" aria-label="Status">
+<button type="button" class="ch-seg" data-act="status" data-val="all">All</button>
+<button type="button" class="ch-seg" data-act="status" data-val="prod"><span class="ch-dot ch-dot-prod"></span>Prod</button>
+<button type="button" class="ch-seg" data-act="status" data-val="uat"><span class="ch-dot ch-dot-uat"></span>UAT</button>
+<button type="button" class="ch-seg" data-act="status" data-val="dev"><span class="ch-dot ch-dot-dev"></span>Dev</button>
+<button type="button" class="ch-seg" data-act="status" data-val="unconfirmed" data-slot="seg-unconfirmed" hidden><span class="ch-dot ch-dot-unconfirmed"></span>Not confirmed</button>
+</div>
+<span class="ch-contents" data-slot="active"></span>
+<div class="ch-segs end" role="group" aria-label="View">
+<button type="button" class="ch-seg" data-act="view" data-val="cards"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z"/></svg>Cards</button>
+<button type="button" class="ch-seg" data-act="view" data-val="list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01"/></svg>List</button>
+</div>
+</div>
+
+<div data-slot="dir"><div class="ch-skels"><div class="ch-skel"></div><div class="ch-skel"></div><div class="ch-skel"></div></div></div>
+</section>
+
+<!-- Latest updates (Hub_Announcements) + Prompt Library link (Hub_Settings: PromptLibraryUrl) -->
+<section class="ch-wrap ch-section" id="ch-updates">
+<div class="ch-duo">
+<div class="ch-news" data-slot="news-block"></div>
+<div class="ch-prompt" data-slot="prompt-card"></div>
+</div>
+</section>
+
+<!-- Useful links (Hub_Links, Placement = "Useful links") -->
+<section class="ch-wrap ch-section" id="ch-links" hidden>
+<div class="ch-sec-titles">
+<p class="ch-kicker">Useful links</p>
+<h2 class="ch-h2">Everything else you need</h2>
+</div>
+<div class="ch-links" data-slot="links"></div>
+</section>
+
+<!-- Release pipeline and What's next: further down the page -->
+<section class="ch-pipeline ch-dk" id="ch-pipeline">
+<div class="ch-wrap ch-pipeline-in">
+<div class="ch-sec-titles" style="max-width:700px">
+<p class="ch-kicker">Release pipeline</p>
+<h2 class="ch-h2 lg">What’s on its way to production</h2>
+<p class="ch-sec-lead lg">Every tool takes the same path: built in Dev, validated in UAT, then released to Prod, where its MyIAM access group is created.</p>
+</div>
+<div class="ch-lanes">
+<div class="ch-lane">
+<div class="ch-lane-head"><div class="ch-lane-titles"><span class="ch-lane-step"><span class="ch-dot ch-dot-dev"></span>Step 01</span><span class="ch-lane-name">In development</span></div><span class="ch-lane-n" data-slot="lane-n-dev"></span></div>
+<div class="ch-lane-list" data-slot="lane-dev"></div>
+</div>
+<div class="ch-lane">
+<div class="ch-lane-head"><div class="ch-lane-titles"><span class="ch-lane-step"><span class="ch-dot ch-dot-uat"></span>Step 02</span><span class="ch-lane-name">In UAT</span></div><span class="ch-lane-n" data-slot="lane-n-uat"></span></div>
+<div class="ch-lane-list" data-slot="lane-uat"></div>
+</div>
+<div class="ch-lane">
+<div class="ch-lane-head"><div class="ch-lane-titles"><span class="ch-lane-step"><span class="ch-dot ch-dot-prod"></span>Step 03</span><span class="ch-lane-name">Live in Prod</span></div><span class="ch-lane-n mint" data-slot="lane-n-prod"></span></div>
+<div class="ch-bars" data-slot="prod-bars"></div>
+<button type="button" class="ch-btn-mint sm" data-act="legend" data-status="prod">Browse live tools<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14 M13 6l6 6-6 6"/></svg></button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- What's next (Hub_Roadmap) -->
+<section class="ch-wrap ch-section ch-next" id="ch-next" hidden>
+<div class="ch-sec-titles" style="max-width:780px">
+<p class="ch-kicker">What’s next for the hub</p>
+<h2 class="ch-h2 lg">Built to grow: what’s coming next</h2>
+<p class="ch-sec-lead lg">New capabilities we are planning or building for the hub.</p>
+</div>
+<div class="ch-mods" data-slot="roadmap"></div>
+</section>
+</div>
+
+<div class="ch-wrap ch-tmain" data-view="tool" data-slot="tool-main" hidden></div>
+
+<footer class="ch-footer">
+<div class="ch-wrap ch-support" id="ch-support" data-view="home">
+<div class="ch-support-msg">
+<span class="ch-support-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v13h-17z M4 6.5l8 6.5 8-6.5"/></svg></span>
+<div class="ch-support-text">
+<h2 class="ch-support-title">Questions or access requests?</h2>
+<p class="ch-support-copy" data-setting="SupportText"></p>
+<!-- Who maintains the catalogue (Hub_Settings: CatalogueSteward) -->
+<p class="ch-steward" data-slot="steward"></p>
+</div>
+</div>
+<div class="ch-support-actions">
+<span class="ch-contents" data-slot="support-actions"></span>
+<button type="button" class="ch-btn ch-btn-g" data-act="top">Back to top<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5 M6 11l6-6 6 6"/></svg></button>
+</div>
+</div>
+<div class="ch-bottom">
+<div class="ch-wrap ch-bottom-in">
+<span data-setting="FooterText"></span>
+<span data-setting="AccessText"></span>
+</div>
+</div>
+</footer>
+
+<!-- Get access: owner, support, MyIAM groups and the request link for one tool (filled in by the script) -->
+<dialog class="ch-modal" data-slot="modal" aria-labelledby="ch-modal-title"></dialog>
+
+<!-- Short spoken messages for screen readers ("Added to My tools", "Copied") -->
+<span class="ch-sr" aria-live="polite" data-slot="live"></span>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var hubRoot = document.getElementById('cibhub');
+  if (!hubRoot) return;
+
+  /* =====================================================================
+     1. CONFIG  —  the only part you normally need to touch in this file.
+        Everything else (tools, links, texts, logo, Prompt Library link)
+        comes from the SharePoint lists.
+     ===================================================================== */
+  const CONFIG = {
+    // Leave empty to read the lists from the site this page lives on.
+    // Or put a full site URL, e.g. 'https://sharepoint.cib.echonet/sites/ComplianceHub'
+    listsSiteUrl: '',
+
+    // List names (titles). Change only if you named your lists differently.
+    lists: {
+      settings: 'Hub_Settings',
+      categories: 'Hub_Categories',
+      tools: 'Hub_Tools',
+      links: 'Hub_Links',
+      announcements: 'Hub_Announcements',
+      roadmap: 'Hub_Roadmap',
+      environments: 'Hub_Environments'   // Dev and UAT links. Only admins can open this list.
+    },
+
+    // People in any of these SharePoint groups see the admin bar and the Dev / UAT links.
+    // Site collection administrators are always treated as admins.
+    adminGroupNames: ['Compliance Hub Admins'],
+
+    // How many announcements to show on the home page.
+    maxAnnouncements: 3
+  };
+
+  // Used when a key is missing from the Hub_Settings list (or while you preview the file locally).
+  const DEFAULT_SETTINGS = {
+    HubName: 'Compliance CIB TSS Data & Tooling',
+    HubTagline: 'Tools & Reporting Hub',
+    HeroEyebrow: 'Compliance CIB · Transversal Services and Solutions',
+    HeroTitle: 'Every tool and report.',
+    HeroHighlight: 'One front door.',
+    HeroText: 'Open Power BI reports and SharePoint tools, see what’s live, in UAT or in development, and copy the exact MyIAM group you need for access.',
+    QuickFilters: 'AML, KYC, RCSA, HI, CIT, SAR, Sanctions',   // topics only: tool types (Power BI, SharePoint...) are skipped
+    LlmChatUrl: '',                    // the LLM@CIB Chat link, shown as a button at the top right
+    LlmChatTitle: 'LLM@CIB Chat',
+    PromptLibraryUrl: '',              // the All Prompts site page, e.g. /sites/ComplianceHub/SitePages/AllPrompts.aspx
+    PromptLibraryTitle: 'Prompt Library',
+    PromptLibraryText: 'Ready-to-use AI prompts for compliance work, written and tested by the team. Browse, copy and reuse.',
+    DefaultTeam: 'CTB Data & Tool',
+    SupportText: 'For any questions or access requests, please contact the CTB Data & Tool team.',
+    SupportEmail: '',                  // e.g. ctb.datatool@bnpparibas.com
+    AccessRequestUrl: '',              // link to MyIAM, shown as a "Request in MyIAM" button (a tool's RequestUrl wins)
+    CatalogueSteward: 'To be agreed',  // who keeps the directory up to date (shown in the footer)
+    FooterText: 'Compliance CIB Transversal Services and Solutions (Tools/Reporting)',
+    AccessText: 'Access rights are managed in MyIAM'
+  };
+
+  /* =====================================================================
+     2. ICONS  (SVG paths, 24x24). Use these names in the IconName columns.
+     ===================================================================== */
+  const ICONS = {
+    shield: 'M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z M8.5 12.2l2.4 2.4 4.6-4.8',
+    search: 'M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8l-5-5z M14 3v5h5 M11.5 17a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M13.3 16.3l1.7 1.7',
+    candles: 'M8 4.5v4 M8 14.5v4 M6 8.5h4v6H6z M16 3.5v3 M16 11.5v4 M14 6.5h4v5h-4z M3.5 20.5h17',
+    database: 'M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3z M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+    kanban: 'M4 4h4.5v16H4z M10 4h4.5v10H10z M16 4h4v7h-4z',
+    flask: 'M9 3h6 M10 3v6.2L4.6 18.3A1.8 1.8 0 0 0 6.1 21h11.8a1.8 1.8 0 0 0 1.5-2.7L14 9.2V3 M7.2 15h9.6',
+    chart: 'M4 20h16 M7 16v-4 M12 16V7 M17 16v-7',
+    site: 'M3.5 5h17v14h-17z M3.5 9h17 M8.5 9v10',
+    globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z',
+    sparkle: 'M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z',
+    key: 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M10.8 12.2 19 4 M16 7l2.5 2.5 M13.5 9.5l2 2',
+    refresh: 'M20 11a8 8 0 0 0-14.7-4.3L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.7 4.3L20 16 M20 20v-4h-4',
+    megaphone: 'M4 10v4h3l7 4.5v-13L7 10z M17.5 9a3.5 3.5 0 0 1 0 6',
+    book: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3',
+    plus: 'M4 4h16v16H4z M12 8v8 M8 12h8',
+    activity: 'M3 12h4l2.5-6.5 5 13L17 12h4',
+    doc: 'M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8l-5-5z M14 3v5h5 M8.5 13h7 M8.5 16.5h5',
+    mail: 'M3.5 5.5h17v13h-17z M4 6.5l8 6.5 8-6.5',
+    link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1 M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1',
+    users: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20 M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M20 20v-1.5a3.5 3.5 0 0 0-2.6-3.4 M15.5 4.6a3.5 3.5 0 0 1 0 6.8',
+    grid: 'M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z',
+    ticket: 'M3.5 7h17v3.2a1.8 1.8 0 0 0 0 3.6V17h-17v-3.2a1.8 1.8 0 0 0 0-3.6z M14.5 7v2 M14.5 11v2 M14.5 15v2',
+    // icons used by the page itself
+    external: 'M7 17 17 7 M8 7h9v9',
+    close: 'M6 6l12 12 M18 6 6 18',
+    chevron: 'M6 9l6 6 6-6',
+    star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+    copy: 'M9 9h11v11H9z M5 15H4V4h11v1',
+    check: 'M5 12.5l4.5 4.5L19 7.5',
+    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v5 M12 7.6h.01',
+    arrow: 'M5 12h14 M13 6l6 6-6 6',
+    moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+    sun: 'M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z M12 2.5v2 M12 19.5v2 M4.6 4.6L6 6 M18 18l1.4 1.4 M2.5 12h2 M19.5 12h2 M4.6 19.4L6 18 M18 6l1.4-1.4',
+    settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'
+  };
+
+  const STATUS_LABELS = { prod: 'Prod', uat: 'UAT', dev: 'Dev', unconfirmed: 'Status not confirmed' };
+  const STATUS_ORDER = ['dev', 'uat', 'prod'];
+  const STATUS_SENTENCE = { dev: 'In development — not yet released.', uat: 'In user acceptance testing — not yet in production.', prod: 'Live in production.', unconfirmed: 'Status not confirmed: the Status column is empty or has an unknown value.' };
+  // The directory opens on live tools. "Clear all" comes back to this.
+  const DEFAULT_STATUS = 'prod';
+  // Tool types are shown as a small label on each card, never as a filter.
+  const TOOL_TYPE_WORDS = ['power bi', 'sharepoint', 'web app', 'other'];
+
+  /* =====================================================================
+     3. SMALL HELPERS
+     ===================================================================== */
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function iconSvg(pathData, size, strokeWidth) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (strokeWidth || 1.8) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + pathData + '"/></svg>';
+  }
+
+  function getSlot(name) { return hubRoot.querySelector('[data-slot="' + name + '"]'); }
+
+  // Multi-line text columns can come back as HTML if someone switched them to rich text. This turns them back into plain text.
+  function toPlainText(value) {
+    if (!value) return '';
+    const text = String(value);
+    if (text.indexOf('<') === -1) return text.trim();
+    const temp = document.createElement('div');
+    temp.innerHTML = text.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n');
+    return (temp.textContent || '').replace(/​/g, '').trim();
+  }
+
+  // Accepts a full URL or a site-relative one (/sites/...). Returns '' for anything else, so nothing odd ends up in a link.
+  function cleanUrl(value) {
+    const url = toPlainText(value).split(/\s+/)[0] || '';
+    if (/^https?:\/\//i.test(url) || url.charAt(0) === '/') return url;
+    if (/^mailto:/i.test(url)) return url;
+    return '';
+  }
+
+  function hostOf(url) {
+    if (!url) return '';
+    if (url.charAt(0) === '/') return window.location.host;
+    return url.split('/')[2] || '';
+  }
+
+  function linkAttrs(url) {
+    return 'href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer"';
+  }
+
+  function formatDay(dateValue) {
+    const d = new Date(dateValue);
+    if (isNaN(d)) return null;
+    return { day: d.getDate(), month: d.toLocaleString('en-GB', { month: 'short' }) };
+  }
+
+  // "12 Dec 2026". Returns '' when there is no date, and the text itself if it is not a date.
+  function formatFullDate(value) {
+    if (!value) return '';
+    const d = new Date(value);
+    if (isNaN(d)) return toPlainText(value);
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  // Short message read out by screen readers ("CheckMyP added to My tools", "Copied").
+  function announce(message) {
+    const dialog = getSlot('modal');
+    const live = (dialog && dialog.open && dialog.querySelector('[data-live]')) || getSlot('live');
+    if (!live) return;
+    live.textContent = '';
+    setTimeout(function () { live.textContent = message; }, 60);
+  }
+
+  const prefersMotion = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function scrollToElement(el) { if (el && el.scrollIntoView) el.scrollIntoView({ behavior: prefersMotion ? 'smooth' : 'auto', block: 'start' }); }
+  function scrollToSection(id) { scrollToElement(id === 'top' ? hubRoot : document.getElementById(id)); }
+
+  // Resolves to true only once the text is really on the clipboard, so "Copied" is never shown for a copy that failed.
+  function copyToClipboard(text) {
+    function fallbackCopy() {
+      // Inside the Get access dialog the rest of the page is inert, so the helper box goes in the dialog.
+      const dialog = getSlot('modal');
+      const host = dialog && dialog.open ? dialog : document.body;
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-9999px';
+      host.appendChild(area);
+      area.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+      host.removeChild(area);
+      return copied;
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        return new Promise(function (resolve) {
+          let settled = false;
+          function finish(copied) { if (!settled) { settled = true; resolve(copied); } }
+          navigator.clipboard.writeText(text).then(function () { finish(true); }, function () { if (!settled) finish(fallbackCopy()); });
+          // If the clipboard does not answer (blocked by the browser, or waiting for a permission), try the older way.
+          setTimeout(function () { if (!settled) finish(fallbackCopy()); }, 1200);
+        });
+      }
+    } catch (e) { /* use the fallback */ }
+    return Promise.resolve(fallbackCopy());
+  }
+
+  // "✓ Copied" for two seconds after a confirmed copy; "Couldn't copy" if the clipboard refused.
+  function showCopiedFeedback(button, copied) {
+    if (!button.hasAttribute('data-original')) button.setAttribute('data-original', button.innerHTML);
+    const svg = button.querySelector('svg');
+    const size = svg ? svg.getAttribute('width') : 14;
+    button.innerHTML = copied
+      ? iconSvg(ICONS.check, size, 2.4) + '<span>' + escapeHtml(button.getAttribute('data-done') || 'Copied') + '</span>'
+      : iconSvg(ICONS.info, size, 2.2) + '<span>Couldn’t copy</span>';
+    button.classList.toggle('done', copied);
+    button.classList.toggle('fail', !copied);
+    clearTimeout(button.copyTimer);
+    button.copyTimer = setTimeout(function () { button.innerHTML = button.getAttribute('data-original'); button.classList.remove('done', 'fail'); }, 2000);
+  }
+
+  /* =====================================================================
+     4. SHAREPOINT  —  reading the lists with the REST API
+     ===================================================================== */
+  function getSiteUrl() {
+    if (CONFIG.listsSiteUrl) return CONFIG.listsSiteUrl.replace(/\/+$/, '');
+    const ctx = window._spPageContextInfo;
+    if (ctx && ctx.webAbsoluteUrl) return ctx.webAbsoluteUrl.replace(/\/+$/, '');
+    return '';
+  }
+
+  // True when the page runs inside SharePoint. When false (file opened from your PC) the page shows demo data.
+  function isRunningInSharePoint() { return !!getSiteUrl(); }
+
+  function getJson(relativeUrl) {
+    return fetch(getSiteUrl() + relativeUrl, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json;odata=verbose' }
+    }).then(function (response) {
+      if (!response.ok) {
+        const error = new Error('HTTP ' + response.status + ' for ' + relativeUrl);
+        error.status = response.status;
+        throw error;
+      }
+      return response.json();
+    }).then(function (json) { return json.d; });
+  }
+
+  function listUrl(listTitle) { return "/_api/web/lists/getbytitle('" + encodeURIComponent(listTitle.replace(/'/g, "''")) + "')"; }
+  function itemsUrl(listTitle, query) { return listUrl(listTitle) + '/items?$top=5000' + (query ? '&' + query : ''); }
+  function noteProblem(listTitle, error) { state.loadProblems.push({ list: listTitle, message: error.status === 404 ? 'list not found' : error.message }); }
+
+  // Reads all items of a list. Returns [] (and remembers the problem) if the list is missing, so the rest of the page still works.
+  function getListItems(listTitle, query) {
+    return getJson(itemsUrl(listTitle, query))
+      .then(function (data) { return data.results || []; })
+      .catch(function (error) { noteProblem(listTitle, error); return []; });
+  }
+
+  // Hub_Tools. Dev and UAT links are NOT read here: they live in Hub_Environments, which only admins can open.
+  // The owner / support / date columns are new. If the list does not have them yet, it is read without them,
+  // so the hub keeps working until Hub-List-Setup is run again.
+  // If the list cannot be read at all, the directory says "unavailable" instead of pretending to be empty.
+  const TOOL_FIELDS = 'Id,Title,Category/Id,Category/Title,ToolType,Status,Domain,Description,ProdUrl,GuideUrl,AccessGroups,AccessNote,BAUTeam,Keywords,SortOrder,IsActive';
+  const OWNERSHIP_FIELDS = 'ToolOwner,SupportContact,RequestUrl,LastVerified,DataRefreshed';
+  function getToolItems(activeOnly) {
+    const L = CONFIG.lists;
+    function query(fields) { return '$select=' + fields + '&$expand=Category&' + activeOnly; }
+    return getJson(itemsUrl(L.tools, query(TOOL_FIELDS + ',' + OWNERSHIP_FIELDS)))
+      .catch(function (error) {
+        if (error.status !== 400) throw error;
+        state.loadProblems.push({ list: L.tools, message: 'owner, support and date columns are missing: run Hub-List-Setup again' });
+        return getJson(itemsUrl(L.tools, query(TOOL_FIELDS)));
+      })
+      .then(function (data) { return data.results || []; })
+      .catch(function (error) {
+        noteProblem(L.tools, error);
+        state.toolsUnavailable = true;
+        return [];
+      });
+  }
+
+  // Dev and UAT links, for admins only. Visitors never ask for them.
+  // Also checks that Hub_Environments is locked, and that no Dev/UAT links are left in Hub_Tools (which every visitor can read).
+  function getEnvironmentLinks() {
+    const L = CONFIG.lists;
+    const result = { byTool: {}, warnings: [] };
+    return getJson(listUrl(L.environments) + '?$select=HasUniqueRoleAssignments')
+      .then(function (list) {
+        if (!list.HasUniqueRoleAssignments) result.warnings.push(L.environments + ' is not locked yet, so visitors can open it: click "Lock Dev/UAT links" in Hub-List-Setup');
+        return getJson(itemsUrl(L.environments, '$select=Tool/Id,UatUrl,DevUrl&$expand=Tool'));
+      })
+      .then(function (data) {
+        (data.results || []).forEach(function (item) {
+          if (item.Tool && item.Tool.Id) result.byTool['t' + item.Tool.Id] = { uat: cleanUrl(item.UatUrl), dev: cleanUrl(item.DevUrl) };
+        });
+      }, function (error) {
+        if (error.status === 404) result.warnings.push(L.environments + ' not found: run Hub-List-Setup, then "Lock Dev/UAT links"');
+        else noteProblem(L.environments, error);
+      })
+      .then(function () {
+        // Older setup: Dev/UAT links still stored in Hub_Tools. Use them for admins, and say so.
+        return getJson(itemsUrl(L.tools, '$select=Id,UatUrl,DevUrl')).then(function (data) {
+          let leftovers = 0;
+          (data.results || []).forEach(function (item) {
+            const uat = cleanUrl(item.UatUrl), dev = cleanUrl(item.DevUrl);
+            if (!uat && !dev) return;
+            leftovers++;
+            if (!result.byTool['t' + item.Id]) result.byTool['t' + item.Id] = { uat: uat, dev: dev };
+          });
+          if (leftovers) result.warnings.push(leftovers + (leftovers === 1 ? ' tool still has' : ' tools still have') + ' Dev/UAT links in ' + L.tools + ', which every visitor can read: click "Lock Dev/UAT links" in Hub-List-Setup');
+        }, function () { /* the old columns are gone: nothing to check */ });
+      })
+      .then(function () { return result; });
+  }
+
+  function getCurrentUser() {
+    return Promise.all([
+      getJson('/_api/web/currentuser?$select=Title,IsSiteAdmin').catch(function () { return {}; }),
+      getJson('/_api/web/currentuser/groups?$select=Title').catch(function () { return { results: [] }; })
+    ]).then(function (answers) {
+      const user = answers[0] || {};
+      const groupNames = (answers[1].results || []).map(function (g) { return g.Title; });
+      const wantedGroups = CONFIG.adminGroupNames.map(function (n) { return n.toLowerCase(); });
+      const inAdminGroup = groupNames.some(function (n) { return wantedGroups.indexOf(n.toLowerCase()) !== -1; });
+      return { name: user.Title || '', isAdmin: !!user.IsSiteAdmin || inAdminGroup };
+    });
+  }
+
+  function loadFromSharePoint() {
+    const L = CONFIG.lists;
+    const activeOnly = "$filter=IsActive eq 1&$orderby=SortOrder asc,Title asc";
+    return Promise.all([
+      getListItems(L.settings, '$select=Title,Value'),
+      getListItems(L.categories, '$select=Id,Title,ShortTag,Description,IconName,SortOrder,IsActive&' + activeOnly),
+      getToolItems(activeOnly),
+      getListItems(L.links, '$select=Title,LinkUrl,Description,IconName,Placement,SortOrder,IsActive&' + activeOnly),
+      getListItems(L.announcements, '$select=Title,Message,LinkUrl,PublishDate,ExpiryDate,IsActive&$filter=IsActive eq 1&$orderby=PublishDate desc'),
+      getListItems(L.roadmap, '$select=Title,Description,RoadmapStatus,IconName,DataSource,SortOrder,IsActive&' + activeOnly),
+      getCurrentUser()
+    ]).then(function (r) {
+      const raw = { settings: r[0], categories: r[1], tools: r[2], links: r[3], announcements: r[4], roadmap: r[5], user: r[6] };
+      if (!raw.user.isAdmin) return raw;
+      return getEnvironmentLinks().then(function (env) { raw.environments = env; return raw; });
+    });
+  }
+
+  /* =====================================================================
+     5. TURN LIST ITEMS INTO SIMPLE OBJECTS
+     ===================================================================== */
+  function buildSettings(settingItems) {
+    const settings = Object.assign({}, DEFAULT_SETTINGS);
+    settingItems.forEach(function (item) {
+      const key = (item.Title || '').trim();
+      const value = toPlainText(item.Value);
+      if (key && value) settings[key] = value;
+    });
+    return settings;
+  }
+
+  function buildCategory(item) {
+    return {
+      id: String(item.Id),
+      name: item.Title || '',
+      tag: item.ShortTag || item.Title || '',
+      description: toPlainText(item.Description),
+      icon: ICONS[(item.IconName || '').trim()] || ICONS.grid
+    };
+  }
+
+  // AccessGroups column: one MyIAM group per line. Optional label first:  "AMER :: EMEA Power BI ... Browsers PRD"
+  function parseAccessGroups(text) {
+    return toPlainText(text).split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean).map(function (line) {
+      const parts = line.split('::');
+      return parts.length > 1 ? { label: parts[0].trim(), group: parts.slice(1).join('::').trim() } : { label: '', group: line };
+    });
+  }
+
+  // Only the three known stages count. A blank or unknown status shows as "Status not confirmed", never as live.
+  function normaliseStatus(value) {
+    const v = String(value || '').trim().toLowerCase();
+    if (/^(prod|production|live)$/.test(v)) return 'prod';
+    if (/^(uat|in uat|user acceptance testing)$/.test(v)) return 'uat';
+    if (/^(dev|development|in development)$/.test(v)) return 'dev';
+    return 'unconfirmed';
+  }
+
+  function buildTool(item, settings) {
+    const category = item.Category || {};
+    const tool = {
+      id: 't' + item.Id,
+      name: item.Title || '(no name)',
+      categoryId: category.Id ? String(category.Id) : 'none',
+      type: item.ToolType || 'Other',
+      status: normaliseStatus(item.Status),
+      domain: item.Domain || 'All',
+      description: toPlainText(item.Description),
+      prodUrl: cleanUrl(item.ProdUrl),
+      uatUrl: cleanUrl(item.UatUrl),
+      devUrl: cleanUrl(item.DevUrl),
+      guideUrl: cleanUrl(item.GuideUrl),
+      accessGroups: parseAccessGroups(item.AccessGroups),
+      accessNote: toPlainText(item.AccessNote),
+      team: item.BAUTeam || settings.DefaultTeam,
+      keywords: item.Keywords || '',
+      // Ownership and freshness (new columns, all optional)
+      owner: toPlainText(item.ToolOwner),
+      support: toPlainText(item.SupportContact),
+      requestUrl: cleanUrl(item.RequestUrl),
+      lastVerified: item.LastVerified || '',
+      dataRefreshed: toPlainText(item.DataRefreshed)
+    };
+    return tool;
+  }
+
+  function buildLink(item) {
+    return { title: item.Title || '', url: cleanUrl(item.LinkUrl), description: toPlainText(item.Description), icon: ICONS[(item.IconName || '').trim()] || ICONS.link, placement: (item.Placement || 'Useful links').toLowerCase() };
+  }
+
+  function buildAnnouncement(item) {
+    return { title: item.Title || '', message: toPlainText(item.Message), url: cleanUrl(item.LinkUrl), date: item.PublishDate, expiry: item.ExpiryDate };
+  }
+
+  function buildRoadmapItem(item) {
+    return { title: item.Title || '', description: toPlainText(item.Description), status: item.RoadmapStatus || 'Planned', source: item.DataSource || '', icon: ICONS[(item.IconName || '').trim()] || ICONS.sparkle };
+  }
+
+  // Puts everything into "hub" (the one object all the render functions read from).
+  function prepareHubData(raw) {
+    hub.settings = buildSettings(raw.settings);
+    hub.categories = raw.categories.map(buildCategory);
+    hub.tools = raw.tools.map(function (item) { return buildTool(item, hub.settings); });
+    // A useful link without its address yet still shows, as "Link coming soon". A header link needs its address.
+    hub.links = raw.links.map(buildLink).filter(function (l) { return l.title && (l.url || l.placement !== 'header'); });
+    const today = new Date();
+    hub.announcements = raw.announcements.map(buildAnnouncement)
+      .filter(function (a) { return !a.expiry || new Date(a.expiry) >= today; })
+      .slice(0, CONFIG.maxAnnouncements);
+    hub.roadmap = raw.roadmap.map(buildRoadmapItem);
+    hub.user = raw.user || { name: '', isAdmin: false };
+
+    // Dev and UAT links (admins only), read from Hub_Environments
+    hub.adminWarnings = [];
+    if (raw.environments) {
+      hub.adminWarnings = raw.environments.warnings;
+      hub.tools.forEach(function (t) {
+        const links = raw.environments.byTool[t.id];
+        if (links) { t.uatUrl = links.uat || t.uatUrl; t.devUrl = links.dev || t.devUrl; }
+      });
+    }
+
+    // Tools whose category is missing or hidden still show up, under "Other".
+    const knownCategoryIds = hub.categories.map(function (c) { return c.id; });
+    if (hub.tools.some(function (t) { return knownCategoryIds.indexOf(t.categoryId) === -1; })) {
+      hub.categories.push({ id: 'none', name: 'Other', tag: 'OTHER', description: 'Tools without a category', icon: ICONS.grid });
+      hub.tools.forEach(function (t) { if (knownCategoryIds.indexOf(t.categoryId) === -1) t.categoryId = 'none'; });
+    }
+
+    hub.categoryById = {};
+    hub.categories.forEach(function (c) { hub.categoryById[c.id] = c; });
+    hub.toolById = {};
+    const nameCount = {};
+    hub.tools.forEach(function (t) { nameCount[t.name] = (nameCount[t.name] || 0) + 1; });
+    hub.tools.forEach(function (t) {
+      t.categoryName = hub.categoryById[t.categoryId].name;
+      t.categoryTag = hub.categoryById[t.categoryId].tag;
+      t.displayName = nameCount[t.name] > 1 ? t.name + ' (' + t.type + ')' : t.name;
+      hub.toolById[t.id] = t;
+    });
+    // Distinct tool types, in the order they first appear (shown in the pulse panel and as card labels).
+    hub.types = [];
+    hub.tools.forEach(function (t) { if (hub.types.indexOf(t.type) === -1) hub.types.push(t.type); });
+  }
+
+  /* =====================================================================
+     6. STATE  (what the user is looking at right now)
+     ===================================================================== */
+  const hub = {};
+  const PINS_STORAGE_KEY = 'cibhub.pins.v2';
+  const THEME_STORAGE_KEY = 'cibhub.theme';
+  const state = {
+    searchText: '', category: 'all', status: DEFAULT_STATUS, view: 'cards',
+    openCardId: null, page: 'home', toolPageId: null,
+    pins: [], viewAsVisitor: false, loadProblems: [], isDemo: false,
+    toolsUnavailable: false,   // true when Hub_Tools could not be read (not the same as an empty list)
+    justPinned: null,          // the tool to highlight in My tools for a moment
+    theme: 'light'
+  };
+
+  function loadPins() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(PINS_STORAGE_KEY) || '[]');
+      state.pins = Array.isArray(saved) ? saved.filter(function (id) { return hub.toolById[id]; }) : [];
+    } catch (e) { state.pins = []; }
+  }
+  function savePins() { try { window.localStorage.setItem(PINS_STORAGE_KEY, JSON.stringify(state.pins)); } catch (e) { /* ignore */ } }
+  function isPinned(toolId) { return state.pins.indexOf(toolId) !== -1; }
+
+  // Admins see Dev and UAT links. "View as visitor" lets an admin check what everyone else sees.
+  function showAdminView() { return hub.user.isAdmin && !state.viewAsVisitor; }
+
+  // The link a person gets when they click a tool. Visitors only ever get the Prod link.
+  function getOpenUrl(tool) {
+    if (!showAdminView()) return tool.prodUrl;
+    const linkForStatus = { prod: tool.prodUrl, uat: tool.uatUrl, dev: tool.devUrl }[tool.status];
+    return linkForStatus || tool.prodUrl || tool.uatUrl || tool.devUrl;
+  }
+
+  function getSearchText(tool) {
+    return [tool.name, tool.categoryName, tool.type, STATUS_LABELS[tool.status], tool.domain, tool.team, tool.keywords, tool.description, tool.accessNote, hostOf(tool.prodUrl)]
+      .concat(tool.accessGroups.map(function (a) { return a.label + ' ' + a.group; })).join(' ').toLowerCase();
+  }
+
+  function getFilteredTools(statusOverride) {
+    const query = state.searchText.trim().toLowerCase();
+    const status = statusOverride || state.status;
+    return hub.tools.filter(function (t) {
+      return (state.category === 'all' || t.categoryId === state.category) &&
+        (status === 'all' || t.status === status) &&
+        (!query || getSearchText(t).indexOf(query) !== -1);
+    });
+  }
+  // "Live only" is the starting view, so it does not count as a filter.
+  function hasAnyFilter() { return !!state.searchText.trim() || state.category !== 'all' || state.status !== DEFAULT_STATUS; }
+  function countTools(test) { return hub.tools.filter(test).length; }
+
+  /* =====================================================================
+     7. RENDER  —  small pieces used in many places
+     ===================================================================== */
+  function typeIcon(typeName) {
+    if (/power\s*bi/i.test(typeName)) return ICONS.chart;
+    if (/sharepoint/i.test(typeName)) return ICONS.site;
+    return ICONS.globe;
+  }
+  function statusChip(tool) { return '<span class="ch-st ch-st-' + tool.status + '">' + STATUS_LABELS[tool.status] + '</span>'; }
+  function domainLabel(tool) { return /^all$/i.test(tool.domain) ? 'All domains' : tool.domain; }
+  function toolNoun(tool) { return /power\s*bi/i.test(tool.type) ? 'report' : 'tool'; }
+  // The card shows the first line of the Description as the tool's one-line purpose.
+  function purposeOf(tool) { return tool.description ? tool.description.split(/\r?\n/)[0].trim() : ''; }
+
+  // Ownership and access details (Get access dialog, Details panel, tool page)
+  function requestUrlOf(tool) { return tool.requestUrl || cleanUrl(hub.settings.AccessRequestUrl); }
+  function verifiedText(tool) { return formatFullDate(tool.lastVerified) || 'Not yet verified'; }
+  function refreshText(tool) { return tool.dataRefreshed || 'Not available yet'; }
+  function ownerHtml(tool) { return tool.owner ? escapeHtml(tool.owner) : '<span class="soon">To be confirmed</span>'; }
+  // SupportContact can be a mailbox or a ticket link. Falls back to the hub's SupportEmail.
+  function supportHtml(tool) {
+    const contact = tool.support || hub.settings.SupportEmail || '';
+    if (!contact) return '<span class="soon">To be confirmed</span>';
+    const mailbox = contact.replace(/^mailto:/i, '');
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailbox)) return '<a href="mailto:' + escapeHtml(mailbox) + '">' + escapeHtml(mailbox) + '</a>';
+    const url = cleanUrl(contact);
+    return url ? '<a ' + linkAttrs(url) + '>Open a support ticket' + iconSvg(ICONS.external, 12, 2.4) + '</a>' : escapeHtml(contact);
+  }
+
+  function accessSummary(tool) {
+    if (!tool.accessGroups.length) return tool.accessNote || 'No MyIAM group listed';
+    return tool.accessGroups.length === 1 ? '1 MyIAM group' : tool.accessGroups.length + ' MyIAM groups';
+  }
+
+  function toolNameLink(tool, cssClass) {
+    const url = getOpenUrl(tool);
+    return url
+      ? '<a class="' + cssClass + '" ' + linkAttrs(url) + '>' + escapeHtml(tool.name) + iconSvg(ICONS.external, 13, 2.4) + '</a>'
+      : '<span>' + escapeHtml(tool.name) + '</span>';
+  }
+
+  function pinButton(tool) {
+    const on = isPinned(tool.id);
+    return '<button type="button" class="ch-pin' + (on ? ' on' : '') + '" data-act="pin" data-id="' + tool.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Unpin ' : 'Pin ') + escapeHtml(tool.displayName) + '">' + iconSvg(ICONS.star, 18) + '</button>';
+  }
+
+  function copyButton(text, cssClass, label) {
+    return '<button type="button" class="' + cssClass + '" data-act="copy" data-text="' + escapeHtml(text) + '">' + iconSvg(ICONS.copy, cssClass === 'ch-copy' ? 14 : 18, 2) + '<span>' + (label || 'Copy') + '</span></button>';
+  }
+
+  function accessListHtml(tool) {
+    let html = '';
+    if (tool.accessGroups.length) {
+      html += '<ul class="ch-glist">' + tool.accessGroups.map(function (a) {
+        return '<li class="ch-grp"><div class="ch-grp-text">' + (a.label ? '<span class="ch-rtag">' + escapeHtml(a.label) + '</span>' : '') +
+          '<code>' + escapeHtml(a.group) + '</code></div>' + copyButton(a.group, 'ch-copy') + '</li>';
+      }).join('') + '</ul><p class="ch-small muted">Copy a group name, then request it in MyIAM.</p>';
+    }
+    if (tool.accessNote) html += '<div class="ch-note">' + iconSvg(ICONS.info, 18, 1.9) + '<span>' + escapeHtml(tool.accessNote) + '</span></div>';
+    if (!html) html = '<p class="ch-small muted">No MyIAM group listed yet.</p>';
+    return html;
+  }
+
+  // Dev / UAT / Prod links. Only shown to admins.
+  function environmentLinksHtml(tool) {
+    return '<div class="ch-envs">' + ['prod', 'uat', 'dev'].map(function (env) {
+      const url = tool[env + 'Url'];
+      return '<div class="ch-env"><span class="ch-st ch-st-' + env + '">' + STATUS_LABELS[env] + '</span>' +
+        (url ? '<a ' + linkAttrs(url) + '>' + escapeHtml(url) + '</a>' : '<span class="none">No link</span>') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  /* =====================================================================
+     8. RENDER  —  header, hero, settings texts
+     ===================================================================== */
+  function renderSettingsTexts() {
+    const settings = hub.settings;
+    hubRoot.querySelectorAll('[data-setting]').forEach(function (el) {
+      el.textContent = settings[el.getAttribute('data-setting')] || '';
+    });
+
+    // The header shows the hub name only, without a logo (LogoUrl is no longer used).
+
+    // Quick filters are topics. Tool types (Power BI, SharePoint...) are skipped even if Hub_Settings still lists them:
+    // the technology is shown as a small label on each card instead.
+    const typeWords = TOOL_TYPE_WORDS.concat(hub.types.map(function (t) { return t.toLowerCase(); }));
+    getSlot('quick').innerHTML = settings.QuickFilters.split(',').map(function (s) { return s.trim(); }).filter(Boolean).filter(function (word) {
+      return typeWords.indexOf(word.toLowerCase()) === -1;
+    }).map(function (word) {
+      return '<button type="button" class="ch-qchip" data-act="quick" data-q="' + escapeHtml(word) + '">' + escapeHtml(word) + '</button>';
+    }).join('');
+
+    // Support buttons in the footer
+    let support = '';
+    if (settings.SupportEmail) support += '<a class="ch-btn ch-btn-p" href="mailto:' + escapeHtml(settings.SupportEmail) + '">' + iconSvg(ICONS.mail, 16, 2) + escapeHtml(settings.SupportEmail) + '</a>';
+    else support += '<span class="ch-mailbox">[Support mailbox: add SupportEmail in Hub_Settings]</span>';
+    if (settings.AccessRequestUrl) support += '<a class="ch-btn ch-btn-g" ' + linkAttrs(settings.AccessRequestUrl) + '>Request in MyIAM' + iconSvg(ICONS.external, 16, 2.2) + '</a>';
+    getSlot('support-actions').innerHTML = support;
+
+    // Who maintains the catalogue, next to the support contact
+    getSlot('steward').innerHTML = 'Catalogue maintained by: <strong>' + escapeHtml(settings.CatalogueSteward || 'To be agreed') + '</strong> · each entry shows when it was last verified.';
+
+    if (state.isDemo) getSlot('demo-flag').innerHTML = '<span class="ch-demo">Demo data · open inside SharePoint to load the lists' + (state.simulate ? ' · preview: ' + escapeHtml(state.simulate) : '') + '</span>';
+  }
+
+  // LLM@CIB Chat and Prompt Library, side by side at the top right.
+  // A missing link keeps the button in place, but it cannot be clicked ("Link coming soon").
+  function headerButtonHtml(url, title, style) {
+    const inner = '<span>' + escapeHtml(title) + '</span>' + iconSvg(ICONS.external, 13, 2.4);
+    if (url) return '<a class="ch-hbtn ' + style + '" ' + linkAttrs(url) + '>' + inner + '</a>';
+    return '<span class="ch-hbtn ' + style + ' is-off" title="Link coming soon' + (hub.user.isAdmin ? ' · add it in Hub_Settings' : '') + '">' + inner + '</span>';
+  }
+
+  function renderHeader() {
+    // Extra header links (Hub_Links with Placement = "Header")
+    getSlot('nav-extra').innerHTML = hub.links.filter(function (l) { return l.placement === 'header'; }).map(function (l) {
+      return '<a class="ch-nav ext" ' + linkAttrs(l.url) + '>' + escapeHtml(l.title) + iconSvg(ICONS.external, 14, 2.2) + '</a>';
+    }).join('');
+    getSlot('nav-next').hidden = !hub.roadmap.length;
+
+    // LLM@CIB Chat + Prompt Library on the right
+    getSlot('head-buttons').innerHTML =
+      headerButtonHtml(cleanUrl(hub.settings.LlmChatUrl), hub.settings.LlmChatTitle || 'LLM@CIB Chat', 'mint') +
+      headerButtonHtml(cleanUrl(hub.settings.PromptLibraryUrl), hub.settings.PromptLibraryTitle || 'Prompt Library', 'line');
+
+    // Greeting + initials
+    const fullName = hub.user.name || '';
+    const firstName = fullName.indexOf(',') !== -1 ? fullName.split(',')[1].trim().split(' ')[0] : fullName.split(' ')[0];
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    getSlot('hello').textContent = firstName ? greeting + ', ' + firstName : '';
+    const initials = fullName.replace(/,/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+    const avatar = getSlot('avatar');
+    avatar.textContent = initials || '·';
+    avatar.title = fullName;
+
+    const badge = getSlot('news-badge');
+    badge.textContent = hub.announcements.length;
+    badge.hidden = !hub.announcements.length;
+  }
+
+  function renderAdminBar() {
+    const bar = getSlot('admin-bar');
+    bar.hidden = !hub.user.isAdmin;
+    if (!hub.user.isAdmin) return;
+    const site = getSiteUrl();
+    const listLinks = Object.keys(CONFIG.lists).map(function (key) {
+      const title = CONFIG.lists[key];
+      const label = title.replace(/^Hub_/, '');
+      return site ? '<a href="' + escapeHtml(site + '/Lists/' + title) + '" target="_blank" rel="noopener">' + escapeHtml(label) + '</a>' : '';
+    }).join('');
+    let problems = '';
+    if (state.loadProblems.length) {
+      problems = ' · <span>Could not read: ' + state.loadProblems.map(function (p) { return '<code>' + escapeHtml(p.list) + '</code> (' + escapeHtml(p.message) + ')'; }).join(', ') + '</span>';
+    }
+    if (hub.adminWarnings.length) {
+      problems += ' · <span>⚠ ' + hub.adminWarnings.map(escapeHtml).join(' · ⚠ ') + '</span>';
+    }
+    bar.innerHTML = '<div class="ch-wrap ch-adminbar-in">' + iconSvg(ICONS.settings, 18, 2) +
+      '<span><strong>Admin view</strong> · ' + (state.viewAsVisitor ? 'You are seeing the page as a visitor.' : 'You can see Dev and UAT links.') + problems + '</span>' +
+      '<span class="ch-adminbar-links"><button type="button" data-act="visitor-view" class="' + (state.viewAsVisitor ? 'on' : '') + '" aria-pressed="' + state.viewAsVisitor + '">View as visitor</button>' + listLinks + '</span></div>';
+  }
+
+  function renderPulse() {
+    const total = hub.tools.length;
+    const unavailable = state.toolsUnavailable;
+    getSlot('n-total').textContent = unavailable ? '–' : total;
+    getSlot('n-cats').textContent = hub.categories.length;
+    if (!unavailable) document.getElementById('ch-hub-search').setAttribute('placeholder', 'Search ' + total + ' tools and reports, or a MyIAM group');
+    ['prod', 'uat', 'dev'].forEach(function (status) {
+      const n = countTools(function (t) { return t.status === status; });
+      getSlot('n-' + status).textContent = unavailable ? '–' : n;
+      getSlot('lane-n-' + status).textContent = unavailable ? '–' : n;
+      const bar = getSlot('bar-' + status);
+      bar.style.flex = n + ' 1 0';
+      bar.style.display = n ? '' : 'none';
+    });
+    // Tools whose status is missing or invalid: counted, never shown as live
+    const unconfirmed = countTools(function (t) { return t.status === 'unconfirmed'; });
+    getSlot('pulse-more').innerHTML = unconfirmed
+      ? '<button type="button" class="ch-leg-more" data-act="legend" data-status="unconfirmed"><span class="ch-dot ch-dot-unconfirmed"></span>' + unconfirmed + (unconfirmed === 1 ? ' tool' : ' tools') + ' with status not confirmed</button>'
+      : '';
+    // Tool types: a breakdown only, not a filter
+    getSlot('type-rows').innerHTML = hub.types.map(function (type) {
+      const n = countTools(function (t) { return t.type === type; });
+      return '<div class="ch-trow">' + iconSvg(typeIcon(type), 18, 1.9) +
+        '<span>' + escapeHtml(type) + '</span><span class="ch-trow-track"><span class="ch-trow-fill" style="width:' + (total ? Math.round(n / total * 100) : 0) + '%"></span></span>' +
+        '<span class="ch-trow-n">' + n + '</span></div>';
+    }).join('');
+  }
+
+  /* =====================================================================
+     9. RENDER  —  home page sections
+     ===================================================================== */
+  function renderCategoryTiles() {
+    getSlot('tiles').innerHTML = hub.categories.map(function (c) {
+      const tools = hub.tools.filter(function (t) { return t.categoryId === c.id; });
+      const line = ['prod', 'uat', 'dev', 'unconfirmed'].map(function (s) {
+        const n = tools.filter(function (t) { return t.status === s; }).length;
+        return n ? n + ' ' + (s === 'unconfirmed' ? 'not confirmed' : STATUS_LABELS[s]) : '';
+      }).filter(Boolean).join(' · ');
+      const on = state.category === c.id;
+      return '<button type="button" class="ch-tile' + (on ? ' on' : '') + '" data-act="category" data-id="' + c.id + '" aria-pressed="' + on + '">' +
+        '<span class="ch-tile-top"><span class="ch-tile-ic">' + iconSvg(c.icon, 21) + '</span><span class="ch-tile-n">' + (state.toolsUnavailable ? '–' : tools.length) + '</span></span>' +
+        '<span class="ch-tile-name">' + escapeHtml(c.name) + '</span><span class="ch-tile-sub">' + escapeHtml(c.description) + '</span>' +
+        '<span class="ch-tile-line">' + (state.toolsUnavailable ? 'Unavailable right now' : line || 'No tools yet') + '</span></button>';
+    }).join('');
+  }
+
+  function renderUpdatesAndPromptLibrary() {
+    const news = getSlot('news-block');
+    if (hub.announcements.length) {
+      news.hidden = false;
+      news.innerHTML = '<div class="ch-sec-titles"><p class="ch-kicker">Latest updates</p><h2 class="ch-h2">What’s new</h2></div>' +
+        hub.announcements.map(function (a) {
+          const day = formatDay(a.date);
+          const dateBox = day ? '<span class="ch-news-date"><b>' + day.day + '</b><small>' + day.month + '</small></span>' : '<span class="ch-news-date">' + iconSvg(ICONS.megaphone, 22) + '</span>';
+          const inner = dateBox + '<span class="ch-news-text"><strong>' + escapeHtml(a.title) + '</strong>' + (a.message ? '<span>' + escapeHtml(a.message) + '</span>' : '') + '</span>';
+          return a.url ? '<a class="ch-news-item" ' + linkAttrs(a.url) + '>' + inner + '</a>' : '<div class="ch-news-item">' + inner + '</div>';
+        }).join('');
+    } else {
+      news.hidden = true;
+    }
+
+    const promptUrl = cleanUrl(hub.settings.PromptLibraryUrl);
+    const button = promptUrl
+      ? '<a class="ch-btn-mint" href="' + escapeHtml(promptUrl) + '">Open the ' + escapeHtml(hub.settings.PromptLibraryTitle) + iconSvg(ICONS.arrow, 18, 2.2) + '</a>'
+      : '<span class="ch-btn-mint is-off">Link coming soon' + (hub.user.isAdmin ? ' · add PromptLibraryUrl in Hub_Settings' : '') + '</span>';
+    getSlot('prompt-card').innerHTML = '<span class="ch-prompt-ic" aria-hidden="true">' + iconSvg(ICONS.sparkle, 200, 1.2) + '</span>' +
+      '<div style="position:relative;display:flex;flex-direction:column;gap:12px"><span class="ch-label-mint">AI · ' + escapeHtml(hub.settings.PromptLibraryTitle) + '</span>' +
+      '<h2 class="ch-prompt-title">' + escapeHtml(hub.settings.PromptLibraryTitle) + '</h2><p class="ch-prompt-text">' + escapeHtml(hub.settings.PromptLibraryText) + '</p></div>' +
+      '<div style="position:relative">' + button + '</div>';
+  }
+
+  function setButtonOn(button, on) { button.classList.toggle('on', on); button.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+
+  function renderToolbar() {
+    // "Not confirmed" only appears when some tools have a missing or invalid status
+    getSlot('seg-unconfirmed').hidden = state.status !== 'unconfirmed' && !countTools(function (t) { return t.status === 'unconfirmed'; });
+    hubRoot.querySelectorAll('.ch-toolbar [data-act="status"]').forEach(function (b) { setButtonOn(b, b.getAttribute('data-val') === state.status); });
+    hubRoot.querySelectorAll('[data-act="view"]').forEach(function (b) { setButtonOn(b, b.getAttribute('data-val') === state.view); });
+    const category = hub.categoryById[state.category];
+    let html = '';
+    if (category) html += '<button type="button" class="ch-fchip" data-act="clear-category" aria-label="Remove category filter ' + escapeHtml(category.name) + '">' + escapeHtml(category.name) + iconSvg(ICONS.close, 14, 2.4) + '</button>';
+    if (hasAnyFilter()) html += '<button type="button" class="ch-linkbtn" data-act="clear-all">Clear all</button>';
+    getSlot('active').innerHTML = html;
+  }
+
+  function renderPins() {
+    const pinnedTools = state.pins.map(function (id) { return hub.toolById[id]; }).filter(Boolean);
+    getSlot('pins').innerHTML = pinnedTools.length
+      ? '<span class="ch-pins">' + pinnedTools.map(function (t) {
+        const url = getOpenUrl(t);
+        const isNew = state.justPinned === t.id ? ' is-new' : '';   // a short highlight for the shortcut just added
+        return url
+          ? '<a class="ch-pchip' + isNew + '" ' + linkAttrs(url) + '>' + escapeHtml(t.displayName) + iconSvg(ICONS.external, 12, 2.6) + '</a>'
+          : '<button type="button" class="ch-pchip' + isNew + '" data-act="toolpage" data-id="' + t.id + '">' + escapeHtml(t.displayName) + '</button>';
+      }).join('') + '</span>'
+      : '<span class="ch-hint">Star any tool and it stays here, one click away.</span>';
+  }
+
+  // Open (the tool itself) and Get access (owner, support, MyIAM group, request link)
+  function cardActionsHtml(tool) {
+    const url = getOpenUrl(tool);
+    return '<div class="ch-card-acts">' +
+      (url ? '<a class="ch-btn ch-btn-p sm" ' + linkAttrs(url) + ' aria-label="Open ' + escapeHtml(tool.displayName) + '">Open' + iconSvg(ICONS.external, 14, 2.4) + '</a>'
+        : '<span class="ch-btn ch-btn-g sm is-off">Not live yet</span>') +
+      '<button type="button" class="ch-btn ch-btn-g sm" data-act="access" data-id="' + tool.id + '" aria-haspopup="dialog" aria-label="Get access to ' + escapeHtml(tool.displayName) + '">' + iconSvg(ICONS.key, 15, 2) + 'Get access</button>' +
+      '</div>';
+  }
+
+  function toolCardHtml(tool) {
+    if (state.openCardId === tool.id) return openToolCardHtml(tool);
+    const purpose = purposeOf(tool);
+    return '<article class="ch-card" id="ch-tool-' + tool.id + '">' +
+      '<div class="ch-card-top"><span class="ch-tic">' + iconSvg(typeIcon(tool.type), 21) + '</span><div class="ch-card-flags">' + statusChip(tool) + pinButton(tool) + '</div></div>' +
+      '<div class="ch-card-body"><h4 class="ch-h4">' + toolNameLink(tool, 'ch-tlink') + '</h4>' +
+      (purpose ? '<p class="ch-purpose">' + escapeHtml(purpose) + '</p>' : '') +
+      '<p class="ch-meta ch-meta-row"><span class="ch-chip sm">' + escapeHtml(tool.type) + '</span><span>' + escapeHtml(domainLabel(tool)) + '</span></p></div>' +
+      cardActionsHtml(tool) +
+      '<div class="ch-card-foot"><span class="ch-acc">' + iconSvg(ICONS.key, 15, 1.9) + '<span>' + escapeHtml(accessSummary(tool)) + '</span></span>' +
+      '<button type="button" class="ch-dbtn" data-act="toggle-card" data-id="' + tool.id + '" aria-expanded="false">Details' + iconSvg(ICONS.chevron, 16, 2) + '</button></div></article>';
+  }
+
+  function openToolCardHtml(tool) {
+    const stepIndex = STATUS_ORDER.indexOf(tool.status);
+    const steps = STATUS_ORDER.map(function (s, i) {
+      return '<li class="ch-step ' + (i < stepIndex ? 'done' : i === stepIndex ? 'cur' : 'todo') + '"><span class="bar"></span><span>' + STATUS_LABELS[s] + '</span></li>';
+    }).join('');
+    const openUrl = getOpenUrl(tool);
+    return '<article class="ch-card open" id="ch-tool-' + tool.id + '">' +
+      '<div class="ch-x-head"><div class="ch-x-id"><span class="ch-x-ic">' + iconSvg(typeIcon(tool.type), 26, 1.7) + '</span>' +
+      '<div class="ch-x-titles"><div class="ch-chips">' + statusChip(tool) + '<span class="ch-chip">' + escapeHtml(tool.type) + '</span><span class="ch-chip">' + escapeHtml(tool.categoryName) + '</span></div>' +
+      '<h4 class="ch-x-name">' + escapeHtml(tool.name) + '</h4></div></div>' +
+      '<div class="ch-x-actions">' +
+      (openUrl ? '<a class="ch-btn ch-btn-p" ' + linkAttrs(openUrl) + '>Open tool' + iconSvg(ICONS.external, 16, 2.2) + '</a>' : '') +
+      '<button type="button" class="ch-btn ch-btn-g" data-act="access" data-id="' + tool.id + '" aria-haspopup="dialog">' + iconSvg(ICONS.key, 16, 2) + 'Get access</button>' +
+      '<button type="button" class="ch-btn ch-btn-g" data-act="toolpage" data-id="' + tool.id + '">Tool page</button>' +
+      '<button type="button" class="ch-ibtn-l" data-act="toggle-card" data-id="' + tool.id + '" aria-label="Close details" aria-expanded="true">' + iconSvg(ICONS.close, 18, 2) + '</button>' +
+      '</div></div>' +
+      '<div class="ch-panels">' +
+      '<div class="ch-panel"><p class="ch-plabel">Overview</p><dl class="ch-dl">' +
+      '<dt>Domain</dt><dd>' + escapeHtml(domainLabel(tool)) + '</dd><dt>BAU team</dt><dd>' + escapeHtml(tool.team) + '</dd>' +
+      '<dt>Owner</dt><dd>' + ownerHtml(tool) + '</dd><dt>Support</dt><dd>' + supportHtml(tool) + '</dd>' +
+      '<dt>Type</dt><dd>' + escapeHtml(tool.type) + '</dd><dt>Category</dt><dd>' + escapeHtml(tool.categoryName) + '</dd>' +
+      '<dt>Description</dt>' + (tool.description ? '<dd>' + escapeHtml(tool.description) + '</dd>' : '<dd class="soon">Coming soon</dd>') + '</dl></div>' +
+      '<div class="ch-panel"><p class="ch-plabel">Lifecycle</p><ol class="ch-steps">' + steps + '</ol><p class="ch-small">' + STATUS_SENTENCE[tool.status] + '</p>' +
+      '<dl class="ch-dl"><dt>Entry last verified</dt><dd>' + escapeHtml(verifiedText(tool)) + '</dd><dt>Data refresh</dt><dd>' + escapeHtml(refreshText(tool)) + '</dd></dl>' +
+      (showAdminView() ? '<span class="ch-admin-tag">Admin only · all environments</span>' + environmentLinksHtml(tool)
+        : (tool.prodUrl ? '<p class="ch-host"><span>Hosted on</span><span class="v">' + escapeHtml(hostOf(tool.prodUrl)) + '</span></p>' : '<p class="ch-host"><span>Not live yet. The link appears here once it reaches Prod.</span></p>')) +
+      '</div>' +
+      '<div class="ch-panel"><p class="ch-plabel">Access right management · MyIAM</p>' + accessListHtml(tool) + '</div>' +
+      '</div></article>';
+  }
+
+  function cardsByCategoryHtml(tools) {
+    return '<div class="ch-groups">' + hub.categories.map(function (c) {
+      const inCategory = tools.filter(function (t) { return t.categoryId === c.id; });
+      if (!inCategory.length) return '';
+      return '<div class="ch-group"><div class="ch-group-head"><span class="ch-group-ic">' + iconSvg(c.icon, 19) + '</span>' +
+        '<h3 class="ch-h3">' + escapeHtml(c.name) + '</h3><span class="ch-group-count">' + inCategory.length + (inCategory.length === 1 ? ' tool' : ' tools') + '</span>' +
+        '<span class="ch-group-sub">' + escapeHtml(c.description) + '</span></div>' +
+        '<div class="ch-cards">' + inCategory.map(toolCardHtml).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function tableHtml(tools) {
+    return '<div class="ch-tablebox"><table class="ch-t"><thead><tr>' +
+      '<th scope="col" style="width:26%">Tool</th><th scope="col" style="width:13%">Category</th><th scope="col" style="width:13%">Type</th>' +
+      '<th scope="col" style="width:9%">Status</th><th scope="col" style="width:32%">MyIAM access</th><th scope="col" style="width:7%">Open</th>' +
+      '</tr></thead><tbody>' + tools.map(function (t) {
+        const url = getOpenUrl(t);
+        let access = t.accessGroups.map(function (a) { return '<span class="ch-t-g">' + (a.label ? '<span class="ch-rtag">' + escapeHtml(a.label) + '</span>' : '') + '<span>' + escapeHtml(a.group) + '</span></span>'; }).join('');
+        if (t.accessNote) access += '<span class="ch-t-note">' + escapeHtml(t.accessNote) + '</span>';
+        return '<tr><th scope="row"><div class="ch-t-name">' + (url ? '<a class="ch-tlink" ' + linkAttrs(url) + '>' + escapeHtml(t.name) + '</a>' : '<span class="nm">' + escapeHtml(t.name) + '</span>') +
+          '<span class="ch-meta">' + escapeHtml(domainLabel(t)) + ' · ' + escapeHtml(t.team) + '</span></div></th>' +
+          '<td>' + escapeHtml(t.categoryName) + '</td><td><span class="ch-chip">' + escapeHtml(t.type) + '</span></td><td>' + statusChip(t) + '</td>' +
+          '<td><div class="ch-t-acc">' + access + '</div></td>' +
+          '<td>' + (url ? '<a class="ch-ibtn-l" ' + linkAttrs(url) + ' aria-label="Open ' + escapeHtml(t.name) + '">' + iconSvg(ICONS.external, 17, 2.2) + '</a>' : '<span class="ch-meta">Not live yet</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  // Shown when Hub_Tools could not be read. Not the same as an empty directory.
+  function unavailableHtml() {
+    const email = hub.settings.SupportEmail;
+    return '<div class="ch-empty warn" role="status"><span class="ch-empty-ic">' + iconSvg(ICONS.info, 22, 2) + '</span>' +
+      '<p class="ch-empty-title">The directory is unavailable right now</p>' +
+      '<p class="ch-empty-text">The hub could not read the list of tools from SharePoint, so it cannot show them at the moment. Please try again in a few minutes' +
+      (email ? '. If it keeps happening, contact <a href="mailto:' + escapeHtml(email) + '">' + escapeHtml(email) + '</a>.' : '. If it keeps happening, contact the support team.') + '</p>' +
+      '<div class="ch-empty-acts"><button type="button" class="ch-btn ch-btn-g" data-act="retry">Try again</button></div></div>';
+  }
+
+  function renderDirectory() {
+    const countBox = getSlot('count');
+    if (state.toolsUnavailable) {
+      countBox.textContent = 'Directory unavailable';
+      getSlot('dir').innerHTML = unavailableHtml();
+      return;
+    }
+    const tools = getFilteredTools();
+    const total = hub.tools.length;
+    const liveOnly = state.status === 'prod' && !state.searchText.trim() && state.category === 'all';
+    countBox.textContent = !total ? 'No tools yet'
+      : tools.length === total ? 'Showing all ' + total + ' tools'
+      : liveOnly ? 'Showing ' + tools.length + ' live tools · ' + total + ' in total'
+      : 'Showing ' + tools.length + ' of ' + total + ' tools';
+    let html;
+    if (!total) {
+      html = '<div class="ch-empty"><p class="ch-empty-title">No tools yet</p><p class="ch-empty-text">The directory is empty. Tools appear here as soon as they are added to the ' + escapeHtml(CONFIG.lists.tools) + ' list.</p></div>';
+    } else if (!tools.length) {
+      // Live tools come first, so say when the search matches tools in testing or development.
+      const elsewhere = state.status === 'all' ? 0 : getFilteredTools('all').length;
+      html = '<div class="ch-empty"><p class="ch-empty-title">No ' + (state.status === 'prod' ? 'live ' : '') + 'tools match these filters</p>' +
+        '<p class="ch-empty-text">' + (elsewhere
+          ? (elsewhere === 1 ? '1 matching tool is' : elsewhere + ' matching tools are') +
+            (state.status === 'prod' ? ' not live yet (in testing, in development, or with a status not confirmed).' : ' shown under another status.')
+          : 'Try a tool name, a domain such as AML or KYC, or part of a MyIAM group name.') + '</p>' +
+        '<div class="ch-empty-acts">' + (elsewhere ? '<button type="button" class="ch-btn ch-btn-p" data-act="status" data-val="all">Show all statuses</button>' : '') +
+        '<button type="button" class="ch-btn ch-btn-g" data-act="clear-all">Clear search and filters</button></div></div>';
+    } else {
+      html = state.view === 'list' ? tableHtml(tools) : cardsByCategoryHtml(tools);
+    }
+    getSlot('dir').innerHTML = html;
+  }
+
+  // A short fade of the results when someone picks a domain. Never while typing.
+  function fadeResults() {
+    if (!prefersMotion) return;
+    const box = getSlot('dir');
+    box.classList.remove('ch-fade');
+    void box.offsetWidth;   // restart the animation
+    box.classList.add('ch-fade');
+  }
+
+  function renderPipeline() {
+    function laneHtml(status) {
+      return hub.tools.filter(function (t) { return t.status === status; }).map(function (t) {
+        return '<button type="button" class="ch-lchip" data-act="lane" data-id="' + t.id + '"><span>' + escapeHtml(t.displayName) + '</span><small>' + escapeHtml(t.categoryTag) + '</small></button>';
+      }).join('') || '<p class="ch-pulse-note">' + (state.toolsUnavailable ? 'Unavailable right now.' : 'Nothing here right now.') + '</p>';
+    }
+    getSlot('lane-dev').innerHTML = laneHtml('dev');
+    getSlot('lane-uat').innerHTML = laneHtml('uat');
+    const prodByCategory = hub.categories.map(function (c) {
+      return { category: c, count: countTools(function (t) { return t.categoryId === c.id && t.status === 'prod'; }) };
+    }).filter(function (x) { return x.count > 0; });
+    const highest = Math.max.apply(null, prodByCategory.map(function (x) { return x.count; }).concat([1]));
+    getSlot('prod-bars').innerHTML = prodByCategory.map(function (x) {
+      return '<div class="ch-bar-row"><div class="ch-bar-top"><span>' + escapeHtml(x.category.name) + '</span><span class="n">' + x.count + '</span></div>' +
+        '<div class="ch-bar-track"><div class="ch-bar-fill" style="width:' + Math.round(x.count / highest * 100) + '%"></div></div></div>';
+    }).join('');
+  }
+
+  function renderUsefulLinks() {
+    const links = hub.links.filter(function (l) { return l.placement !== 'header'; });
+    const comingSoon = 'Link coming soon' + (hub.user.isAdmin ? ' · add it in Hub_Links (LinkUrl)' : '');
+    document.getElementById('ch-links').hidden = !links.length;
+    getSlot('nav-links').hidden = !links.length;
+
+    // The section further down: one card per link
+    getSlot('links').innerHTML = links.map(function (l) {
+      const inner = '<span class="ch-tic">' + iconSvg(l.icon, 20) + '</span>' +
+        '<span class="ch-linkcard-text"><strong>' + escapeHtml(l.title) + '</strong>' + (l.description ? '<span>' + escapeHtml(l.description) + '</span>' : '') +
+        (l.url ? '' : '<span class="ch-soon-note">Link coming soon</span>') + '</span>';
+      return l.url ? '<a class="ch-linkcard" ' + linkAttrs(l.url) + '>' + inner + '</a>' : '<span class="ch-linkcard is-off" title="' + escapeHtml(comingSoon) + '">' + inner + '</span>';
+    }).join('');
+
+    // The same links at the top of the page, one click away
+    getSlot('top-links-row').hidden = !links.length;
+    getSlot('top-links').innerHTML = links.map(function (l) {
+      return l.url
+        ? '<a class="ch-qchip ext" ' + linkAttrs(l.url) + '>' + escapeHtml(l.title) + iconSvg(ICONS.external, 12, 2.4) + '</a>'
+        : '<span class="ch-qchip ext is-off" title="' + escapeHtml(comingSoon) + '">' + escapeHtml(l.title) + '</span>';
+    }).join('');
+  }
+
+  function renderRoadmap() {
+    document.getElementById('ch-next').hidden = !hub.roadmap.length;
+    getSlot('roadmap').innerHTML = hub.roadmap.map(function (r) {
+      const tagClass = /live|done/i.test(r.status) ? ' live' : /progress/i.test(r.status) ? ' progress' : '';
+      return '<article class="ch-mod"><div class="ch-mod-top"><span class="ch-mic">' + iconSvg(r.icon, 22) + '</span><span class="ch-ptag' + tagClass + '">' + escapeHtml(r.status) + '</span></div>' +
+        '<h3 class="ch-mod-title">' + escapeHtml(r.title) + '</h3><p class="ch-mod-text">' + escapeHtml(r.description) + '</p>' +
+        (r.source ? '<p class="ch-mod-src">' + escapeHtml(r.source) + '</p>' : '') + '</article>';
+    }).join('');
+  }
+
+  /* =====================================================================
+     10. RENDER  —  tool page (opens when someone clicks "Tool page")
+     ===================================================================== */
+  function toolPageHeroHtml(tool) {
+    const stepIndex = STATUS_ORDER.indexOf(tool.status);
+    const stageName = { dev: 'Development', uat: 'User acceptance testing', prod: 'Production' };
+    const stageNow = { dev: 'Now in development', uat: 'Now in user acceptance testing', prod: 'Live in production' };
+    const lifecycle = STATUS_ORDER.map(function (s, i) {
+      const step = i < stepIndex ? 'done' : i === stepIndex ? 'cur' : 'todo';
+      const node = step === 'done' ? '<span class="ch-node done">' + iconSvg(ICONS.check, 14, 3) + '</span>'
+        : step === 'cur' ? '<span class="ch-node cur"><span class="ch-live"></span></span>' : '<span class="ch-node todo"></span>';
+      const line = i < STATUS_ORDER.length - 1 ? '<span class="ch-link-line' + (i < stepIndex ? '' : ' todo') + '"></span>' : '';
+      return '<li><div class="ch-life-track">' + node + line + '</div><div><span class="ch-life-k' + (step === 'cur' ? ' cur' : '') + '">' + STATUS_LABELS[s] + '</span>' +
+        '<span class="ch-life-v' + (step === 'cur' ? ' cur' : '') + '">' + (step === 'cur' ? stageNow[s] : stageName[s]) + '</span></div></li>';
+    }).join('');
+    const openUrl = getOpenUrl(tool);
+    const pinned = isPinned(tool.id);
+    const actions = (openUrl
+      ? '<a class="ch-btn-mint" ' + linkAttrs(openUrl) + '>' + (/power\s*bi/i.test(tool.type) ? 'Open in Power BI' : 'Open tool') + iconSvg(ICONS.external, 18, 2.2) + '</a>' +
+        '<button type="button" class="ch-btn-o" data-act="copy" data-text="' + escapeHtml(openUrl) + '" data-done="Link copied">' + iconSvg(ICONS.link, 18, 2) + '<span>Copy link</span></button>'
+      : '<span class="ch-btn-o is-static">Not live yet</span>') +
+      (tool.guideUrl ? '<a class="ch-btn-o" ' + linkAttrs(tool.guideUrl) + '>' + iconSvg(ICONS.book, 18, 2) + '<span>User guide</span></a>' : '') +
+      '<button type="button" class="ch-btn-o' + (pinned ? ' on' : '') + '" data-act="pin" data-id="' + tool.id + '" aria-pressed="' + pinned + '">' + iconSvg(ICONS.star, 18) + '<span>' + (pinned ? 'Pinned' : 'Pin') + '</span></button>';
+    const category = hub.categoryById[tool.categoryId];
+    return '<nav aria-label="Breadcrumb"><ol class="ch-crumbs">' +
+      '<li><a class="ch-crumb" href="#cibhub" data-act="home">Home</a></li><li aria-hidden="true">/</li>' +
+      '<li><a class="ch-crumb" href="#ch-directory" data-act="nav" data-target="ch-directory">Directory</a></li><li aria-hidden="true">/</li>' +
+      '<li><a class="ch-crumb" href="#ch-directory" data-act="crumb-category" data-id="' + tool.categoryId + '">' + escapeHtml(tool.categoryName) + '</a></li><li aria-hidden="true">/</li>' +
+      '<li class="ch-crumb-cur" aria-current="page">' + escapeHtml(tool.name) + '</li></ol></nav>' +
+      '<div class="ch-th-row"><div class="ch-th-main"><span class="ch-th-ic">' + iconSvg(typeIcon(tool.type), 36, 1.6) + '</span>' +
+      '<div class="ch-th-text"><div class="ch-chips">' + statusChip(tool) + '<span class="ch-chip-dk">' + escapeHtml(tool.type) + '</span><span class="ch-chip-dk">' + escapeHtml(tool.categoryName) + '</span><span class="ch-chip-dk">' + escapeHtml(accessSummary(tool)) + '</span></div>' +
+      '<h1 class="ch-th-h1">' + escapeHtml(tool.name) + '</h1><p class="ch-th-sub">' + escapeHtml(category.description) + '</p></div></div>' +
+      '<div class="ch-th-actions">' + actions + '</div></div>' +
+      '<ol class="ch-life" aria-label="Lifecycle">' + lifecycle + '</ol>';
+  }
+
+  function groupBoxHtml(access, compact) {
+    return '<div class="ch-grpbox' + (compact ? ' compact' : '') + '"><div class="ch-grpbox-text"><span class="ch-grpbox-label">MyIAM group' + (access.label ? ' · ' + escapeHtml(access.label) : '') + '</span>' +
+      '<code>' + escapeHtml(access.group) + '</code></div>' + copyButton(access.group, 'ch-btn-mint') + '</div>';
+  }
+
+  function relatedToolsOf(tool) {
+    return hub.tools.filter(function (t) { return t.id !== tool.id && t.categoryId === tool.categoryId; }).slice(0, 3);
+  }
+
+  function toolPageMainHtml(tool) {
+    const groups = tool.accessGroups;
+    const intro = groups.length ? (groups.length === 1 ? 'Request this MyIAM group to get access.' : 'Access is managed through these MyIAM groups. Request the one that applies to you.') : 'There is no MyIAM group to request for this tool.';
+    let accessBody = groups.length ? '<div class="ch-grpstack">' + groups.map(function (a) { return groupBoxHtml(a, groups.length > 1); }).join('') + '</div>' : '';
+    if (tool.accessNote) accessBody += '<div class="ch-note">' + iconSvg(ICONS.info, 18, 1.9) + '<span>' + escapeHtml(tool.accessNote) + '</span></div>';
+    // Direct request link: the tool's own RequestUrl, or the hub's MyIAM link
+    const requestUrl = requestUrlOf(tool);
+    if (requestUrl) accessBody += '<div class="ch-x-actions"><a class="ch-btn ch-btn-p" ' + linkAttrs(requestUrl) + '>Request access' + iconSvg(ICONS.external, 16, 2.2) + '</a></div>';
+    const howTo = groups.length ? '<ol class="ch-howto">' +
+      '<li><span class="ch-num">1</span><div><strong>Copy the group</strong><span class="d">Copy the group name above.</span></div></li>' +
+      '<li><span class="ch-num">2</span><div><strong>Request it in MyIAM</strong><span class="d">' + (requestUrl ? '<a ' + linkAttrs(requestUrl) + '>Open the request page</a> and submit' : 'Submit') + ' an access request for that group.</span></div></li>' +
+      '<li><span class="ch-num">3</span><div><strong>Open the tool</strong><span class="d">Once the request is approved, open it from this page.</span></div></li></ol>' : '';
+
+    const about = tool.description
+      ? '<p class="ch-desc">' + escapeHtml(tool.description) + '</p>'
+      : '<div class="ch-soon">' + iconSvg(ICONS.doc, 22) + '<div><strong>Description coming soon</strong><span class="d">The team is writing a short description of this ' + (/power\s*bi/i.test(tool.type) ? 'report' : 'tool') + '.</span></div></div>';
+
+    const adminBox = showAdminView()
+      ? '<section class="ch-box mid" aria-labelledby="ch-h-envs"><div class="ch-box-head center"><h2 class="ch-box-title md" id="ch-h-envs">All environments</h2><span class="ch-admin-tag">Admin only</span></div>' + environmentLinksHtml(tool) + '</section>'
+      : '';
+
+    const related = relatedToolsOf(tool);
+    const supportEmail = hub.settings.SupportEmail;
+    return '<div class="ch-tcol">' +
+      '<section class="ch-box" aria-labelledby="ch-h-access"><div class="ch-box-head"><div class="ch-box-id"><span class="ch-box-ic">' + iconSvg(ICONS.key, 22) + '</span>' +
+      '<div class="ch-box-titles"><h2 class="ch-box-title" id="ch-h-access">Get access</h2><p class="ch-box-text">' + escapeHtml(intro) + '</p></div></div>' +
+      '<span class="ch-tag-gray">Access right management · MyIAM</span></div>' + accessBody + howTo + '</section>' +
+      '<section class="ch-box mid" aria-labelledby="ch-h-about"><h2 class="ch-box-title md" id="ch-h-about">About this ' + (/power\s*bi/i.test(tool.type) ? 'report' : 'tool') + '</h2>' + about + '</section>' +
+      adminBox + '</div>' +
+      '<aside class="ch-tside">' +
+      '<section class="ch-box sm" aria-labelledby="ch-h-details"><h2 class="ch-box-title sm" id="ch-h-details">Details</h2><dl class="ch-dlist">' +
+      '<div><dt>Domain</dt><dd>' + escapeHtml(domainLabel(tool)) + '</dd></div>' +
+      '<div><dt>BAU team</dt><dd>' + escapeHtml(tool.team) + '</dd></div>' +
+      '<div><dt>Accountable owner</dt><dd>' + ownerHtml(tool) + '</dd></div>' +
+      '<div><dt>Support</dt><dd>' + supportHtml(tool) + '</dd></div>' +
+      '<div><dt>Type</dt><dd>' + escapeHtml(tool.type) + '</dd></div>' +
+      '<div><dt>Category</dt><dd>' + escapeHtml(tool.categoryName) + '</dd></div>' +
+      '<div><dt>Status</dt><dd>' + statusChip(tool) + '</dd></div>' +
+      '<div><dt>Entry last verified</dt><dd>' + escapeHtml(verifiedText(tool)) + '</dd></div>' +
+      '<div><dt>Data refresh</dt><dd>' + escapeHtml(refreshText(tool)) + '</dd></div>' +
+      (getOpenUrl(tool) ? '<div class="stack"><dt>Hosted on</dt><dd>' + escapeHtml(hostOf(getOpenUrl(tool))) + '</dd></div>' : '') +
+      '</dl></section>' +
+      (related.length ? '<section class="ch-box sm" aria-labelledby="ch-h-related"><h2 class="ch-box-title sm" id="ch-h-related">Related tools</h2>' + related.map(function (o) {
+        return '<button type="button" class="ch-rel" data-act="toolpage" data-id="' + o.id + '"><span class="ch-tic">' + iconSvg(typeIcon(o.type), 20) + '</span>' +
+          '<span class="ch-rel-text"><strong>' + escapeHtml(o.displayName) + '</strong><span class="ch-rel-meta"><span>' + escapeHtml(o.type) + '</span>' + statusChip(o) + '</span></span></button>';
+      }).join('') + '</section>' : '') +
+      '<section class="ch-box sm dark ch-dk" id="ch-support-tool" aria-labelledby="ch-h-help"><h2 class="ch-box-title sm" id="ch-h-help">Questions?</h2>' +
+      '<p class="ch-box-text">' + escapeHtml(hub.settings.SupportText) + '</p>' +
+      (supportEmail ? '<a class="ch-mailbox dk" href="mailto:' + escapeHtml(supportEmail) + '">' + iconSvg(ICONS.mail, 16) + escapeHtml(supportEmail) + '</a>' : '') +
+      '</section></aside>';
+  }
+
+  function renderToolPage() {
+    const tool = hub.toolById[state.toolPageId];
+    if (!tool) return;
+    getSlot('tool-hero').innerHTML = toolPageHeroHtml(tool);
+    getSlot('tool-main').innerHTML = toolPageMainHtml(tool);
+  }
+
+  /* =====================================================================
+     11. PAGE SWITCHING + RE-RENDERING
+     ===================================================================== */
+  function syncSearchBoxes() { hubRoot.querySelectorAll('.ch-q').forEach(function (box) { if (box.value !== state.searchText) box.value = state.searchText; }); }
+
+  function refreshDirectory() { renderCategoryTiles(); renderToolbar(); renderDirectory(); }
+
+  function renderEverything() {
+    renderSettingsTexts();
+    renderAdminBar();
+    renderHeader();
+    renderPulse();
+    renderUpdatesAndPromptLibrary();
+    renderPipeline();
+    renderUsefulLinks();
+    renderRoadmap();
+    renderPins();
+    syncSearchBoxes();
+    refreshDirectory();
+    showPage();
+  }
+
+  function setFilters(newFilters) {
+    Object.assign(state, { searchText: '', category: 'all', status: DEFAULT_STATUS, openCardId: null }, newFilters);
+    syncSearchBoxes();
+    refreshDirectory();
+  }
+
+  function showPage() {
+    const onToolPage = state.page === 'tool';
+    hubRoot.classList.toggle('ch-is-tool', onToolPage);
+    hubRoot.querySelectorAll('[data-view]').forEach(function (el) { el.hidden = el.getAttribute('data-view') !== state.page; });
+    hubRoot.querySelectorAll('.ch-nav[data-target]').forEach(function (a) {
+      const on = a.getAttribute('data-target') === (onToolPage ? 'ch-directory' : 'top');
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (onToolPage) renderToolPage();
+  }
+
+  function openToolPage(toolId) {
+    if (!hub.toolById[toolId]) return;
+    state.page = 'tool';
+    state.toolPageId = toolId;
+    showPage();
+    scrollToSection('top');
+  }
+
+  function goHome(sectionId) {
+    if (state.page !== 'home') { state.page = 'home'; showPage(); refreshDirectory(); renderPins(); }
+    scrollToSection(sectionId || 'top');
+  }
+
+  let pinHighlightTimer = null;
+  function togglePin(toolId) {
+    const tool = hub.toolById[toolId];
+    const adding = !isPinned(toolId);
+    state.pins = adding ? state.pins.concat([toolId]) : state.pins.filter(function (p) { return p !== toolId; });
+    savePins();
+    // Briefly highlight the shortcut that was just added to My tools
+    clearTimeout(pinHighlightTimer);
+    state.justPinned = adding ? toolId : null;
+    renderPins();
+    if (adding) {
+      pinHighlightTimer = setTimeout(function () {
+        state.justPinned = null;
+        const chip = getSlot('pins').querySelector('.is-new');
+        if (chip) chip.classList.remove('is-new');
+      }, 2000);
+    }
+    if (tool) announce(tool.displayName + (adding ? ' added to My tools' : ' removed from My tools'));
+    if (state.page === 'tool') renderToolPage(); else renderDirectory();
+  }
+
+  // A selector that finds the same control again after a re-render
+  function selectorFor(el) {
+    if (!el || !el.getAttribute || !el.getAttribute('data-act')) return null;
+    let selector = '[data-act="' + el.getAttribute('data-act') + '"]';
+    ['data-id', 'data-val'].forEach(function (attr) { if (el.hasAttribute(attr)) selector += '[' + attr + '="' + el.getAttribute(attr).replace(/"/g, '\\"') + '"]'; });
+    return selector;
+  }
+
+  // Re-renders replace the buttons, so put keyboard focus back on the same control afterwards.
+  function keepFocus(doRender) {
+    const active = document.activeElement;
+    const selector = active && hubRoot.contains(active) ? selectorFor(active) : null;
+    doRender();
+    if (selector) {
+      const again = hubRoot.querySelector(selector);
+      if (again && again !== document.activeElement) { try { again.focus({ preventScroll: true }); } catch (e) { again.focus(); } }
+    }
+  }
+
+  /* ---------- Get access dialog ---------- */
+  let accessOpener = null;        // the button that opened the dialog, so focus can go back to it
+  let dialogCloseTimer = null;
+
+  function accessDialogHtml(tool) {
+    const groups = tool.accessGroups;
+    const requestUrl = requestUrlOf(tool);
+    const openUrl = getOpenUrl(tool);
+    const purpose = purposeOf(tool);
+    const groupsHtml = groups.length
+      ? '<ul class="ch-glist">' + groups.map(function (a) {
+        const appliesTo = a.label || (groups.length === 1 ? 'everyone who uses this ' + toolNoun(tool) : '');
+        return '<li class="ch-grp"><div class="ch-grp-text">' + (appliesTo ? '<span class="ch-applies">Applies to: <b>' + escapeHtml(appliesTo) + '</b></span>' : '') +
+          '<code>' + escapeHtml(a.group) + '</code></div>' + copyButton(a.group, 'ch-copy') + '</li>';
+      }).join('') + '</ul>'
+      : '<p class="ch-small muted">No MyIAM group listed yet.</p>';
+    const note = tool.accessNote ? '<div class="ch-note">' + iconSvg(ICONS.info, 18, 1.9) + '<span>' + escapeHtml(tool.accessNote) + '</span></div>' : '';
+    const request = requestUrl
+      ? '<a class="ch-btn ch-btn-p" ' + linkAttrs(requestUrl) + '>Request access' + iconSvg(ICONS.external, 16, 2.2) + '</a>'
+      : '<span class="ch-btn ch-btn-g is-off">Request link to be added</span>';
+    return '<div class="ch-modal-in">' +
+      '<div class="ch-modal-head"><div class="ch-modal-titles"><p class="ch-kicker">Get access</p>' +
+      '<h2 class="ch-modal-title" id="ch-modal-title">' + escapeHtml(tool.name) + '</h2>' +
+      (purpose ? '<p class="ch-modal-purpose">' + escapeHtml(purpose) + '</p>' : '') +
+      '<div class="ch-chips">' + statusChip(tool) + '<span class="ch-chip">' + escapeHtml(tool.type) + '</span><span class="ch-chip">' + escapeHtml(tool.categoryName) + '</span></div></div>' +
+      '<button type="button" class="ch-ibtn-l" data-act="modal-close" aria-label="Close">' + iconSvg(ICONS.close, 18, 2) + '</button></div>' +
+      '<div class="ch-panel"><p class="ch-plabel">Who owns it</p><dl class="ch-dl">' +
+      '<dt>Accountable owner</dt><dd>' + ownerHtml(tool) + '</dd>' +
+      '<dt>Support</dt><dd>' + supportHtml(tool) + '</dd>' +
+      '<dt>BAU team</dt><dd>' + escapeHtml(tool.team) + '</dd></dl></div>' +
+      '<div class="ch-panel"><p class="ch-plabel">MyIAM access</p>' + groupsHtml + note + '<div class="ch-x-actions">' + request + '</div></div>' +
+      '<div class="ch-mdates">' +
+      '<div class="ch-mdate"><span class="k">Entry last verified</span><span class="v">' + escapeHtml(verifiedText(tool)) + '</span><span class="s">When this catalogue entry was last checked</span></div>' +
+      '<div class="ch-mdate"><span class="k">Data refresh</span><span class="v">' + escapeHtml(refreshText(tool)) + '</span><span class="s">When the ' + toolNoun(tool) + '’s data was last updated</span></div>' +
+      '</div>' +
+      '<div class="ch-modal-foot">' +
+      (openUrl ? '<a class="ch-btn ch-btn-g" ' + linkAttrs(openUrl) + '>Open ' + toolNoun(tool) + iconSvg(ICONS.external, 16, 2.2) + '</a>' : '<span class="ch-btn ch-btn-g is-off">Not live yet</span>') +
+      '<button type="button" class="ch-btn ch-btn-g" data-act="toolpage" data-id="' + tool.id + '">Tool page</button></div>' +
+      '<span class="ch-sr" aria-live="polite" data-live></span>' +
+      '</div>';
+  }
+
+  function openAccessDialog(toolId, opener) {
+    const tool = hub.toolById[toolId];
+    const dialog = getSlot('modal');
+    if (!tool || !dialog) return;
+    clearTimeout(dialogCloseTimer);
+    accessOpener = { el: opener || null, selector: selectorFor(opener) };
+    dialog.innerHTML = accessDialogHtml(tool);
+    dialog.classList.remove('out');
+    // Opening plays the short fade-and-rise transition (CSS), unless reduced motion is on
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    }
+    const closeButton = dialog.querySelector('[data-act="modal-close"]');
+    if (closeButton) closeButton.focus();
+  }
+
+  // keepFocusHere: true when the next view takes focus itself (e.g. the tool page)
+  function closeAccessDialog(keepFocusHere) {
+    const dialog = getSlot('modal');
+    if (!dialog || !dialog.open) return;
+    const opener = accessOpener;
+    accessOpener = null;
+    if (prefersMotion && !keepFocusHere) dialog.classList.add('out');   // short fade-out, then close
+    function finish() {
+      dialog.classList.remove('out');
+      if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+      if (keepFocusHere || !opener) return;
+      // Keyboard focus goes back to the button that opened the dialog
+      const target = opener.el && document.body.contains(opener.el) ? opener.el : (opener.selector ? hubRoot.querySelector(opener.selector) : null);
+      if (target) { try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); } }
+    }
+    clearTimeout(dialogCloseTimer);
+    if (prefersMotion && !keepFocusHere) dialogCloseTimer = setTimeout(finish, 180); else finish();
+  }
+
+  /* ---------- Dark / Light mode (light is the default) ---------- */
+  function readTheme() {
+    const fromUrl = (window.location.search.match(/[?&]theme=(dark|light)\b/) || [])[1];
+    if (fromUrl) return fromUrl;   // preview switch: not remembered
+    try { return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme === 'dark' ? 'dark' : 'light';
+    const dark = state.theme === 'dark';
+    hubRoot.setAttribute('data-theme', state.theme);
+    const button = getSlot('theme-btn');
+    if (!button) return;
+    button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    button.innerHTML = iconSvg(dark ? ICONS.sun : ICONS.moon, 20, 1.8);
+  }
+
+  function toggleTheme() {
+    const next = state.theme === 'dark' ? 'light' : 'dark';
+    try { window.localStorage.setItem(THEME_STORAGE_KEY, next); } catch (e) { /* ignore */ }
+    applyTheme(next);
+    announce(next === 'dark' ? 'Dark mode on' : 'Light mode on');
+  }
+
+  /* =====================================================================
+     12. CLICKS, TYPING, KEYBOARD
+     ===================================================================== */
+  hubRoot.addEventListener('click', function (event) {
+    const el = event.target.closest('[data-act]');
+    if (!el || !hubRoot.contains(el)) return;
+    const action = el.getAttribute('data-act');
+    const id = el.getAttribute('data-id');
+    const href = el.getAttribute('href');
+    if (el.tagName === 'A' && href && href.charAt(0) === '#') event.preventDefault();
+
+    switch (action) {
+      case 'nav':
+        if (el.getAttribute('data-target') === 'ch-support' && state.page === 'tool') { scrollToSection('ch-support-tool'); break; }
+        goHome(el.getAttribute('data-target'));
+        break;
+      case 'home': goHome('top'); break;
+      case 'top': scrollToSection('top'); break;
+      case 'crumb-category':
+        state.page = 'home';
+        showPage();
+        setFilters({ category: id });
+        renderPins();
+        scrollToSection('ch-directory');
+        break;
+      case 'quick': setFilters({ searchText: el.getAttribute('data-q') }); scrollToSection('ch-directory'); break;
+      case 'legend': setFilters({ status: el.getAttribute('data-status') || 'all' }); scrollToSection('ch-directory'); break;
+      // Picking a domain fades the results in (typing never does)
+      case 'category': keepFocus(function () { state.category = state.category === id ? 'all' : id; state.openCardId = null; refreshDirectory(); }); fadeResults(); break;
+      case 'status': keepFocus(function () { state.status = el.getAttribute('data-val'); state.openCardId = null; refreshDirectory(); }); break;
+      case 'view': keepFocus(function () { state.view = el.getAttribute('data-val'); refreshDirectory(); }); break;
+      case 'clear-category': state.category = 'all'; state.openCardId = null; refreshDirectory(); fadeResults(); break;
+      case 'clear-all': setFilters({}); break;
+      case 'toggle-card': {
+        keepFocus(function () { state.openCardId = state.openCardId === id ? null : id; renderDirectory(); });
+        const card = document.getElementById('ch-tool-' + id);
+        if (state.openCardId && card) card.scrollIntoView({ behavior: prefersMotion ? 'smooth' : 'auto', block: 'nearest' });
+        break;
+      }
+      case 'pin': keepFocus(function () { togglePin(id); }); break;
+      // "✓ Copied" only once the clipboard confirms the copy
+      case 'copy':
+        copyToClipboard(el.getAttribute('data-text') || '').then(function (copied) {
+          showCopiedFeedback(el, copied);
+          announce(copied ? 'Copied to the clipboard' : 'Could not copy. Select the text and copy it by hand.');
+        });
+        break;
+      case 'lane': {
+        // Pipeline tools are not live, so show their status first, then open their card
+        const laneTool = hub.toolById[id];
+        setFilters({ view: 'cards', openCardId: id, status: laneTool ? laneTool.status : 'all' });
+        scrollToElement(document.getElementById('ch-tool-' + id));
+        break;
+      }
+      case 'access': openAccessDialog(id, el); break;
+      case 'modal-close': closeAccessDialog(); break;
+      case 'toolpage': closeAccessDialog(true); openToolPage(id); break;
+      case 'theme': toggleTheme(); break;
+      case 'retry': window.location.reload(); break;
+      case 'visitor-view':
+        state.viewAsVisitor = !state.viewAsVisitor;
+        renderEverything();
+        break;
+      default: break;
+    }
+  });
+
+  hubRoot.addEventListener('input', function (event) {
+    const box = event.target;
+    if (!box.classList || !box.classList.contains('ch-q')) return;
+    state.searchText = box.value;
+    state.openCardId = null;
+    hubRoot.querySelectorAll('.ch-q').forEach(function (other) { if (other !== box) other.value = box.value; });
+    renderToolbar();
+    renderDirectory();
+  });
+
+  // Enter must not submit the SharePoint page (the whole page is one big form).
+  hubRoot.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && event.target.classList && event.target.classList.contains('ch-q')) {
+      event.preventDefault();
+      if (event.target.id === 'ch-hub-search') scrollToSection('ch-directory');
+    }
+  });
+
+  // Get access dialog: Esc and a click on the dimmed background close it, with the same short transition.
+  (function () {
+    const dialog = getSlot('modal');
+    if (!dialog) return;
+    dialog.addEventListener('cancel', function (event) { event.preventDefault(); closeAccessDialog(); });
+    dialog.addEventListener('click', function (event) {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+      if (!inside) closeAccessDialog();
+    });
+  })();
+
+  // The results fade only once
+  getSlot('dir').addEventListener('animationend', function (event) { if (event.target === this) this.classList.remove('ch-fade'); });
+
+  // Ctrl+K / Cmd+K jumps to the search box.
+  document.addEventListener('keydown', function (event) {
+    const target = event.target;
+    const typingElsewhere = target && !hubRoot.contains(target) && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''));
+    const dialog = getSlot('modal');
+    if (typingElsewhere || state.page !== 'home' || (dialog && dialog.open)) return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && (event.key === 'k' || event.key === 'K')) {
+      const box = document.getElementById('ch-hub-search');
+      event.preventDefault();
+      box.focus();
+      box.select();
+      box.scrollIntoView({ behavior: prefersMotion ? 'smooth' : 'auto', block: 'center' });
+    }
+  });
+
+  /* =====================================================================
+     13. DEMO DATA  —  only used when you open this file outside SharePoint,
+         so you can preview the design. Add ?admin to the URL to preview the admin view,
+         or ?simulate=unconfirmed / empty / unavailable to preview those states.
+     ===================================================================== */
+  function getDemoData() {
+    const PBI = 'https://powerbi-emea.cib.echonet/reports/powerbi/PROJECTS/PBI_CIBCCRM/';
+    const SP = 'https://sharepoint.cib.echonet/';
+    function category(id, title, tag, description, icon) { return { Id: id, Title: title, ShortTag: tag, Description: description, IconName: icon }; }
+    function tool(id, title, categoryId, type, status, domain, prod, uat, dev, groups, note) {
+      return { Id: id, Title: title, Category: { Id: categoryId }, ToolType: type, Status: status, Domain: domain, ProdUrl: prod, UatUrl: uat, DevUrl: dev, AccessGroups: groups, AccessNote: note };
+    }
+    const data = {
+      settings: [],
+      categories: [
+        category(1, 'CCRM', 'CCRM', 'Compliance Control & Risk Management: procedures, controls, RCSA, HI, territories', 'shield'),
+        category(2, 'Financial Security', 'FIN SEC', 'AML, KYC, SAR and investigation tools', 'search'),
+        category(3, 'Market Integrity', 'MKT INT', 'Market integrity, surveillance, Control Room', 'candles'),
+        category(4, 'Data Governance', 'DATA GOV', 'Data governance and data quality', 'database')
+      ],
+      tools: [
+        tool(1, 'CheckMyP', 1, 'Power BI', 'Prod', 'All', PBI + '1-PROCEDURE/Dashboards%20CheckMyP', '', '', 'Power BI PROCEDURE Browsers PRD'),
+        tool(2, 'RCSA KPI Reporting', 1, 'Power BI', 'Prod', 'All', PBI + '2-RCSA_KPI/CIB_CCRM_CPL_RCSA_KPI_DASHBOARD', '', '', 'Power BI RCSA_KPI Browsers PRD'),
+        tool(3, 'CIT Result Reporting', 1, 'Power BI', 'Prod', 'All', PBI + 'Compliance%20Independent%20Testing', '', '', 'AMER :: EMEA Power BI CIB CPL CIT REPORT AMER Browsers PRD\nEMEA :: EMEA Power BI CIB CPL CIT REPORT EMEA Browsers PRD\nAPAC :: EMEA Power BI CIB CPL CIT REPORT APAC Browsers PRD'),
+        // Dev/UAT links in this demo are made-up examples: this file is readable by every visitor, so real ones never go here.
+        tool(4, 'CIB CIT Control Digitization', 1, 'SharePoint', 'UAT', 'All', '', 'https://uat.example/cib-cit-control-digitization', '', 'SPSE | EMEA | SharePoint | ComplianceCIBControlsTestingexecution | Members'),
+        tool(5, 'KYC Reporting', 2, 'Power BI', 'Prod', 'KYC', PBI + 'KYC/CIB%20KYC%20KPIs', '', '', 'EMEA Power BI CIB CPL FS KYC Browsers PRD'),
+        tool(6, 'FS Reporting', 2, 'Power BI', 'UAT', 'FS', '', 'https://uat.example/fs-reporting', '', '', 'To be created once in Prod'),
+        tool(7, 'AML DataGovernance Portal', 2, 'Web App', 'Prod', 'AML', 'https://transactionmonitoring-data.cib.echonet/', '', '', '', 'Open to all — read only'),
+        tool(8, 'KYC Core Checklist', 2, 'SharePoint', 'Dev', 'KYC', '', '', 'https://dev.example/kyc-core-checklist', 'SPSE | EMEA | SharePoint | CPLCIB_KYC_Core | Members'),
+        tool(9, 'Market Integrity Reporting', 3, 'Power BI', 'Prod', 'Market Integrity', PBI + 'MI%20Reporting/MI%20Reporting', '', '', 'EMEA Power BI CCRM MARKET INTEGRITY Browsers PRD'),
+        tool(10, 'Control Room Chaperone', 3, 'SharePoint', 'Prod', 'All', SP + 'sites/EMEAControlRoomChaperoneInteractionRequests/SitePages/Home.aspx', '', '', 'CPL :: SPSE | EMEA | SharePoint | Chaperone | CPL Group\nBankers :: SPSE | EMEA | SharePoint | Chaperone | Bankers Group'),
+        tool(11, 'Data Governance – Sanctions', 4, 'Power BI', 'Prod', 'FS', PBI + 'Data%20Governance%20-%20Sanctions/SENTINEL%20CIB%20-%20Setup', '', '', 'Power BI DG_SANTIONS Browsers Prod'),
+        tool(12, 'Head Count Reporting', 4, 'Power BI', 'Dev', 'All', '', '', '', '', 'To be created once in Prod')
+      ],
+      links: [
+        { Title: 'MyIAM', LinkUrl: 'https://myiam.example/', Description: 'Request access to any tool', IconName: 'key', Placement: 'Useful links' },
+        { Title: 'Compliance policies', LinkUrl: 'https://sharepoint.cib.echonet/', Description: 'Procedures and policy library', IconName: 'book', Placement: 'Useful links' },
+        { Title: 'Power BI portal', LinkUrl: 'https://powerbi-emea.cib.echonet/reports/', Description: 'All Power BI report folders', IconName: 'chart', Placement: 'Useful links' },
+        // Links to be added: paste each address into LinkUrl (here for the preview, in the Hub_Links list for SharePoint)
+        { Title: 'Jira', LinkUrl: '', Description: 'Project and issue tracking', IconName: 'kanban', Placement: 'Useful links' },
+        { Title: 'ServiceNow', LinkUrl: '', Description: 'IT tickets and service requests', IconName: 'ticket', Placement: 'Useful links' },
+        { Title: 'MyCompanion', LinkUrl: '', Description: '', IconName: 'users', Placement: 'Useful links' }
+      ],
+      announcements: [
+        { Title: 'FS Reporting is now in UAT', Message: 'Testers can now validate the new Financial Security dashboard.', PublishDate: new Date().toISOString() },
+        { Title: 'Welcome to the new hub', Message: 'Every tool, report and access group in one place.', PublishDate: new Date(Date.now() - 6 * 864e5).toISOString() }
+      ],
+      roadmap: [
+        { Title: 'Ask the Hub', Description: 'Ask in plain words and get the tool plus the MyIAM group to request.', RoadmapStatus: 'Planned', IconName: 'sparkle', DataSource: 'Could draw on: an approved internal AI service' },
+        { Title: 'Data freshness', Description: 'Show when each Power BI report last refreshed.', RoadmapStatus: 'In progress', IconName: 'refresh', DataSource: 'Could draw on: Power BI Report Server REST API' },
+        { Title: 'Request a tool', Description: 'Send a new reporting need to the team and follow it through Dev, UAT and Prod.', RoadmapStatus: 'Planned', IconName: 'plus', DataSource: 'Could draw on: a SharePoint list with approvals' }
+      ],
+      user: { name: 'Demo User', isAdmin: /[?&]admin\b/.test(window.location.search) }
+    };
+
+    // One-line purposes for the live tools (wording from the Dec 2026 review)
+    const purposes = {
+      1: 'Browse procedure reporting in CheckMyP.',
+      2: 'View risk and control self-assessment indicators.',
+      3: 'Review Compliance Independent Testing results.',
+      5: 'View Know Your Customer reporting and indicators.',
+      7: 'Explore anti-money laundering data governance.',
+      9: 'View Market Integrity reporting.',
+      10: 'Access the Control Room chaperone request site.',
+      11: 'View sanctions data governance reporting.'
+    };
+    data.tools.forEach(function (t) { if (purposes[t.Id]) t.Description = purposes[t.Id]; });
+
+    // Preview switches (demo only)
+    if (state.simulate === 'unconfirmed') {
+      data.tools[4].Status = '';           // KYC Reporting: Status left empty
+      data.tools[11].Status = 'Pending';   // Head Count Reporting: a value that is not Prod, UAT or Dev
+    }
+    if (state.simulate === 'empty' || state.simulate === 'unavailable') data.tools = [];
+    if (state.simulate === 'unavailable') data.toolsUnavailable = true;
+    return data;
+  }
+
+  /* =====================================================================
+     14. START
+     ===================================================================== */
+  function showLoadError(error) {
+    getSlot('dir').innerHTML = '<div class="ch-error">' + iconSvg(ICONS.info, 20, 2) + '<span>The hub could not load its data. Please refresh the page, or contact the support team if this keeps happening.' +
+      '<br><small>' + escapeHtml(error && error.message ? error.message : String(error)) + '</small></span></div>';
+  }
+
+  function start() {
+    applyTheme(readTheme());   // before anything is drawn, so the page never flashes the other theme
+    state.isDemo = !isRunningInSharePoint();
+    state.simulate = state.isDemo ? ((window.location.search.match(/[?&]simulate=(unconfirmed|empty|unavailable)\b/) || [])[1] || '') : '';
+    const loading = state.isDemo ? Promise.resolve(getDemoData()) : loadFromSharePoint();
+    loading.then(function (raw) {
+      if (raw.toolsUnavailable) {
+        state.toolsUnavailable = true;
+        state.loadProblems.push({ list: CONFIG.lists.tools, message: 'preview: the list could not be read' });
+      }
+      prepareHubData(raw);
+      loadPins();
+      renderEverything();
+    }).catch(showLoadError);
+  }
+
+  start();
+})();
+</script>
